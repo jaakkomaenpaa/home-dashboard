@@ -208,6 +208,12 @@ ESP32 already applies a ~30-second detection cooldown. Do not add a product-leve
 
 The exact HTTP-server implementation may require a local native Android module. Prefer reliability over forcing a JS-only implementation.
 
+### Implemented Android listener
+
+Home Hub uses the local `expo-motion-http` Kotlin/Expo module rather than a JavaScript HTTP server. The module owns a process-local `ServerSocket`, validates the bounded HTTP request and shared secret before emitting an event, and returns `202 Accepted` before TypeScript performs domain work. It stops with the Expo module lifecycle and is restarted during application initialization while Home Hub is in its intended foreground operating mode.
+
+The implementation intentionally uses an explicit bounded input loop instead of newer Java `InputStream.readNBytes` APIs because the target Android 10 tablet does not provide that method at runtime. This keeps the listener compatible with the v1 tablet while retaining the 4 KiB request-body limit.
+
 ## 7. Alarm engine
 
 The alarm engine receives a motion event at time `t`.

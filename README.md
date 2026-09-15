@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–2 are implemented: the Expo/Android shell, local persistence foundation, and the WiZ Lights vertical slice. The app initializes a versioned SQLite schema on startup, stores structured settings and bounded diagnostics through repositories, and keeps secrets behind Expo SecureStore. Lights use a generic local Kotlin UDP transport with WiZ protocol handling in TypeScript, and support manually configured bulbs, device controls, periodic state refresh, groups, custom scenes, favorites, and partial-failure reporting.
+Phases 0–3 are implemented: the Expo/Android shell, local persistence foundation, WiZ Lights vertical slice, and native ESP32 motion listener. The app initializes a versioned SQLite schema on startup, stores structured settings and bounded diagnostics through repositories, and keeps secrets behind Expo SecureStore. Lights use a generic local Kotlin UDP transport with WiZ protocol handling in TypeScript. Motion events are authenticated and validated by a local Kotlin HTTP listener, then handed to TypeScript without delaying the HTTP response.
 
 ## Development
 

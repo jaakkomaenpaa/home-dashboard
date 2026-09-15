@@ -1,0 +1,94 @@
+import {
+  createContext,
+  PropsWithChildren,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+
+import ExpoMotionHttp from '../../../modules/expo-motion-http/src/ExpoMotionHttpModule';
+import { useDatabase } from '@/db/DatabaseContext';
+import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepository';
+import { SettingsRepository } from '@/db/repositories/SettingsRepository';
+import { SecureStorage } from '@/security/SecureStorage';
+
+import { MotionListenerService } from './MotionListenerService';
+import {
+  DEFAULT_MOTION_HTTP_PORT,
+  MotionEvent,
+  MotionListenerHealth,
+} from './types';
+
+type MotionListenerContextValue = {
+  health: MotionListenerHealth;
+  localIpAddress: string | null;
+  configure(port: number, sharedSecret?: string): Promise<void>;
+};
+
+const initialHealth: MotionListenerHealth = {
+  isRunning: false,
+  port: DEFAULT_MOTION_HTTP_PORT,
+  lastError: null,
+  needsSharedSecret: true,
+  lastMotion: null,
+};
+
+const MotionListenerContext = createContext<MotionListenerContextValue | null>(
+  null,
+);
+
+export function MotionListenerProvider({ children }: PropsWithChildren) {
+  const database = useDatabase();
+  const [health, setHealth] = useState(initialHealth);
+  const [localIpAddress] = useState<string | null>(() =>
+    ExpoMotionHttp.getLocalIpAddress(),
+  );
+  const service = useMemo(
+    () =>
+      new MotionListenerService(
+        ExpoMotionHttp,
+        new SettingsRepository(database),
+        new SecureStorage(),
+        new DiagnosticEventRepository(database),
+        async (_event: MotionEvent) => {
+          // Phase 4 will replace this boundary with alarm occurrence selection.
+        },
+        setHealth,
+      ),
+    [database],
+  );
+
+  useEffect(() => {
+    void service.initialize();
+    return () => {
+      void service.dispose();
+    };
+  }, [service]);
+
+  const configure = useCallback(
+    async (port: number, sharedSecret?: string) => {
+      await service.configure(port, sharedSecret);
+    },
+    [service],
+  );
+
+  return (
+    <MotionListenerContext.Provider
+      value={{ health, localIpAddress, configure }}
+    >
+      {children}
+    </MotionListenerContext.Provider>
+  );
+}
+
+export function useMotionListener(): MotionListenerContextValue {
+  const context = useContext(MotionListenerContext);
+  if (context === null) {
+    throw new Error(
+      'useMotionListener must be used inside MotionListenerProvider',
+    );
+  }
+  return context;
+}
