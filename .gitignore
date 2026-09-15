@@ -16,3 +16,6 @@ expo-env.d.ts
 
 .github/
 .phase0-scaffold/
+
+!modules/*/android/
+modules/*/android/build/

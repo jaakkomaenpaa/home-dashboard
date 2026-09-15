@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–1 are implemented: the Expo/Android shell and the local persistence foundation. The app initializes a versioned SQLite schema on startup, stores structured settings and bounded diagnostics through repositories, and keeps secrets behind Expo SecureStore. Feature integrations remain deferred to their implementation-plan phases.
+Phases 0–2 are implemented: the Expo/Android shell, local persistence foundation, and the WiZ Lights vertical slice. The app initializes a versioned SQLite schema on startup, stores structured settings and bounded diagnostics through repositories, and keeps secrets behind Expo SecureStore. Lights use a generic local Kotlin UDP transport with WiZ protocol handling in TypeScript, and support manually configured bulbs, device controls, periodic state refresh, groups, custom scenes, favorites, and partial-failure reporting.
 
 ## Development
 
