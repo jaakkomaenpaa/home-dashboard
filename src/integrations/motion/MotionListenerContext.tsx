@@ -11,14 +11,9 @@ import {
 import ExpoMotionHttp from '../../../modules/expo-motion-http/src/ExpoMotionHttpModule';
 import { useDatabase } from '@/db/DatabaseContext';
 import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepository';
-import { AlarmRepository } from '@/db/repositories/AlarmRepository';
 import { SettingsRepository } from '@/db/repositories/SettingsRepository';
 import { SecureStorage } from '@/security/SecureStorage';
-import {
-  AlarmActionRunner,
-  FakeAlarmActionExecutor,
-} from '@/services/AlarmActionRunner';
-import { AlarmEngine } from '@/services/AlarmEngine';
+import { createAlarmEngine } from '@/services/createAlarmEngine';
 
 import { MotionListenerService } from './MotionListenerService';
 import {
@@ -54,17 +49,8 @@ export function MotionListenerProvider({ children }: PropsWithChildren) {
   const service = useMemo(
     () =>
       (() => {
-        const alarmRepository = new AlarmRepository(database);
         const diagnostics = new DiagnosticEventRepository(database);
-        const fakeExecutor = new FakeAlarmActionExecutor();
-        const alarmEngine = new AlarmEngine(
-          alarmRepository,
-          new AlarmActionRunner(alarmRepository, {
-            spotify_play_track: fakeExecutor,
-            wiz_activate_scene: fakeExecutor,
-          }),
-          diagnostics,
-        );
+        const alarmEngine = createAlarmEngine(database);
         return new MotionListenerService(
           ExpoMotionHttp,
           new SettingsRepository(database),

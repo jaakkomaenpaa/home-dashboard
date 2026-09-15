@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–4 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, and the alarm domain engine. Alarm windows support recurring, one-time, and overnight schedules; deterministic overlap selection; atomic persisted consumption; manual runs; independent delayed action retries; and run history. Phase 4 uses fake Spotify and WiZ action executors as required by the implementation plan; real integrations are introduced only in their later phases.
+Phases 0–5 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, and real WiZ alarm-scene execution. Alarm windows support recurring, one-time, and overnight schedules; deterministic overlap selection; atomic persisted consumption; manual runs; independent delayed action retries; and run history. Spotify alarm actions remain fake until the Spotify phase.
 
 ## Development
 

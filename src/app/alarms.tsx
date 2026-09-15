@@ -12,7 +12,6 @@ import {
   AlarmRepository,
   SaveAlarmActionInput,
 } from '@/db/repositories/AlarmRepository';
-import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepository';
 import { WizRepository } from '@/db/repositories/WizRepository';
 import { useDatabase } from '@/db/DatabaseContext';
 import { getNextOccurrence } from '@/domain/alarms/occurrences';
@@ -22,11 +21,7 @@ import {
   AlarmScheduleType,
 } from '@/domain/alarms/types';
 import { WizScene } from '@/integrations/wiz/types';
-import {
-  AlarmActionRunner,
-  FakeAlarmActionExecutor,
-} from '@/services/AlarmActionRunner';
-import { AlarmEngine } from '@/services/AlarmEngine';
+import { createAlarmEngine } from '@/services/createAlarmEngine';
 import { useTheme } from '@/theme/ThemeContext';
 
 const weekdays = [
@@ -45,17 +40,7 @@ export default function AlarmsScreen() {
   const database = useDatabase();
   const { theme } = useTheme();
   const repository = useMemo(() => new AlarmRepository(database), [database]);
-  const engine = useMemo(() => {
-    const fake = new FakeAlarmActionExecutor();
-    return new AlarmEngine(
-      repository,
-      new AlarmActionRunner(repository, {
-        spotify_play_track: fake,
-        wiz_activate_scene: fake,
-      }),
-      new DiagnosticEventRepository(database),
-    );
-  }, [database, repository]);
+  const engine = useMemo(() => createAlarmEngine(database), [database]);
   const wizRepository = useMemo(() => new WizRepository(database), [database]);
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [history, setHistory] = useState<AlarmRunHistory[]>([]);
