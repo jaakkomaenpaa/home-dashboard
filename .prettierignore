@@ -1,0 +1,7 @@
+.expo
+android
+coverage
+node_modules
+package-lock.json
+docs/design-references
+.phase0-scaffold
