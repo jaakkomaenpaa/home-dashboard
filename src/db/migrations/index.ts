@@ -1,10 +1,12 @@
 import { DatabaseConnection } from '@/db/connection';
 
 import { initialSchemaMigration } from './001_initial_schema';
+import { archiveAlarmActionsMigration } from './002_archive_alarm_actions';
 import { DatabaseMigration } from './types';
 
 export const databaseMigrations: readonly DatabaseMigration[] = [
   initialSchemaMigration,
+  archiveAlarmActionsMigration,
 ];
 export const currentDatabaseVersion = databaseMigrations.at(-1)?.version ?? 0;
 

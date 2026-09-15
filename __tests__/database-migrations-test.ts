@@ -111,7 +111,7 @@ describe('database migrations', () => {
   test('rejects a database created by a newer application version', async () => {
     await database.execAsync('PRAGMA user_version = 99');
     await expect(migrateDatabase(database)).rejects.toThrow(
-      'Database version 99 is newer than supported version 1',
+      'Database version 99 is newer than supported version 2',
     );
   });
 });

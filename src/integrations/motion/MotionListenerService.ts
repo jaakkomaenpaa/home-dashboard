@@ -62,7 +62,7 @@ export class MotionListenerService {
   public async initialize(): Promise<MotionListenerHealth> {
     this.eventSubscription ??= this.nativeListener.addListener(
       'onMotionDetected',
-      (event) => void this.handleValidMotion(event),
+      (event) => void this.handleMotionSafely(event),
     );
 
     const port = await this.loadConfiguredPort();
@@ -162,6 +162,22 @@ export class MotionListenerService {
       },
     });
     await this.handleDomainMotion(safeEvent);
+  }
+
+  private async handleMotionSafely(event: MotionEvent): Promise<void> {
+    try {
+      await this.handleValidMotion(event);
+    } catch (error: unknown) {
+      await this.diagnosticRepository.add({
+        level: 'error',
+        category: 'alarm',
+        message: 'Motion event could not be processed by the alarm engine',
+        metadata: {
+          reason:
+            error instanceof Error ? error.message : 'Unknown alarm error',
+        },
+      });
+    }
   }
 
   private async loadConfiguredPort(): Promise<number> {

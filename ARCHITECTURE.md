@@ -266,6 +266,8 @@ Retry policy default:
 - record each final action outcome in alarm history;
 - do not retry permanent validation/auth errors blindly.
 
+Removed alarm actions with existing run history are archived rather than deleted. This preserves the restrictive history foreign key while excluding removed actions from subsequent executions and the editor.
+
 ## 9. Spotify
 
 Use Spotify Web API with OAuth appropriate for an installed/native app.

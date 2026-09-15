@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–3 are implemented: the Expo/Android shell, local persistence foundation, WiZ Lights vertical slice, and native ESP32 motion listener. The app initializes a versioned SQLite schema on startup, stores structured settings and bounded diagnostics through repositories, and keeps secrets behind Expo SecureStore. Lights use a generic local Kotlin UDP transport with WiZ protocol handling in TypeScript. Motion events are authenticated and validated by a local Kotlin HTTP listener, then handed to TypeScript without delaying the HTTP response.
+Phases 0–4 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, and the alarm domain engine. Alarm windows support recurring, one-time, and overnight schedules; deterministic overlap selection; atomic persisted consumption; manual runs; independent delayed action retries; and run history. Phase 4 uses fake Spotify and WiZ action executors as required by the implementation plan; real integrations are introduced only in their later phases.
 
 ## Development
 

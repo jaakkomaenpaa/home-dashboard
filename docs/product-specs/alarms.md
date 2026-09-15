@@ -49,6 +49,8 @@ B. reject it with clear validation.
 
 Preferred: support overnight windows if recurrence calculation remains well-tested. If not implemented in the first milestone, explicitly validate `end > start` and document the limitation rather than guessing.
 
+Implemented behavior: overnight windows are supported. When the end time is earlier than or equal to the start time, the end belongs to the following local calendar day. The selected weekday is the weekday on which the window starts.
+
 ## Motion processing
 
 On valid motion:
@@ -141,6 +143,8 @@ Recommended v1 policy:
 - retry after ~2 seconds;
 - retry after ~5 seconds;
 - classify non-retryable errors where possible.
+
+Implemented retry convention: 3 attempts total (initial attempt, then retries after 2 seconds and 5 seconds). Permanent errors stop immediately.
 
 Record final outcome.
 

@@ -144,6 +144,7 @@ This supports arbitrary individual weekday selection.
 - `config_json`
 - `created_at`
 - `updated_at`
+- `archived` — preserves actions referenced by run history after removal from the alarm
 
 Spotify config example:
 
