@@ -11,7 +11,13 @@
       "package": "fi.homehub.app",
       "predictiveBackGestureEnabled": false
     },
-    "plugins": ["expo-router", "expo-status-bar"],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-sqlite",
+      "expo-secure-store",
+      "expo-splash-screen"
+    ],
     "experiments": {
       "typedRoutes": true
     }

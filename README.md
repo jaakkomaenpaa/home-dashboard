@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phase 0 (repository/bootstrap) is implemented with Expo SDK 57, strict TypeScript, Expo Router, the landscape Android shell, development-client tooling, and validation scripts. Feature integrations and persistence are intentionally deferred to their implementation-plan phases.
+Phases 0–1 are implemented: the Expo/Android shell and the local persistence foundation. The app initializes a versioned SQLite schema on startup, stores structured settings and bounded diagnostics through repositories, and keeps secrets behind Expo SecureStore. Feature integrations remain deferred to their implementation-plan phases.
 
 ## Development
 
@@ -39,6 +39,8 @@ npm run android
 ```
 
 `npm run android` generates the local native Android project, builds the development client, installs it on an emulator/device, and starts Metro. Use `npm run android:device` to select a physical device explicitly. Native folders are generated through Expo Continuous Native Generation and are not committed.
+
+On Windows, release C++ builds can exceed the legacy 260-character path limit in React Native generated paths. Enable Win32 long paths or use a shorter checkout path before producing a release APK. Debug development builds work from the current repository path.
 
 Run the complete non-device validation suite with `npm run validate`.
 
