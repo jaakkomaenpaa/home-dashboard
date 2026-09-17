@@ -1,10 +1,6 @@
 import BetterSqlite3, { Database } from 'better-sqlite3';
 
-import {
-  DatabaseConnection,
-  DatabaseRunResult,
-  DatabaseValue,
-} from '@/db/connection';
+import { DatabaseConnection, DatabaseRunResult, DatabaseValue } from '@/db/connection';
 
 export class TestDatabaseConnection implements DatabaseConnection {
   private readonly database: Database;
@@ -17,10 +13,7 @@ export class TestDatabaseConnection implements DatabaseConnection {
     this.database.exec(sql);
   }
 
-  public async runAsync(
-    sql: string,
-    ...params: DatabaseValue[]
-  ): Promise<DatabaseRunResult> {
+  public async runAsync(sql: string, ...params: DatabaseValue[]): Promise<DatabaseRunResult> {
     const result = this.database.prepare(sql).run(...params);
     return {
       changes: result.changes,
@@ -28,18 +21,12 @@ export class TestDatabaseConnection implements DatabaseConnection {
     };
   }
 
-  public async getFirstAsync<T>(
-    sql: string,
-    ...params: DatabaseValue[]
-  ): Promise<T | null> {
+  public async getFirstAsync<T>(sql: string, ...params: DatabaseValue[]): Promise<T | null> {
     const row = this.database.prepare(sql).get(...params);
     return row === undefined ? null : (row as T);
   }
 
-  public async getAllAsync<T>(
-    sql: string,
-    ...params: DatabaseValue[]
-  ): Promise<T[]> {
+  public async getAllAsync<T>(sql: string, ...params: DatabaseValue[]): Promise<T[]> {
     return this.database.prepare(sql).all(...params) as T[];
   }
 

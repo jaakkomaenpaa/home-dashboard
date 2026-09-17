@@ -1,14 +1,8 @@
 import { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useMotionListener } from '@/integrations/motion/MotionListenerContext';
+import { SpotifySettings } from '@/features/settings/SpotifySettings';
 import { useTheme } from '@/theme/ThemeContext';
 
 export default function SettingsScreen() {
@@ -29,58 +23,36 @@ export default function SettingsScreen() {
       setSharedSecret('');
       setFeedback('Motion listener configuration saved.');
     } catch (error: unknown) {
-      setFeedback(
-        error instanceof Error ? error.message : 'Unable to save configuration',
-      );
+      setFeedback(error instanceof Error ? error.message : 'Unable to save configuration');
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.screen}
-      style={{ backgroundColor: theme.background }}
-    >
+    <ScrollView contentContainerStyle={styles.screen} style={{ backgroundColor: theme.background }}>
       <Text style={[styles.title, { color: theme.textPrimary }]}>Settings</Text>
       <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
         Configure Home Hub integrations
       </Text>
 
-      <View
-        style={[
-          styles.panel,
-          { backgroundColor: theme.panel, borderColor: theme.border },
-        ]}
-      >
+      <View style={[styles.panel, { backgroundColor: theme.panel, borderColor: theme.border }]}>
         <View style={styles.headingRow}>
           <View>
-            <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>
-              Motion sensor
-            </Text>
+            <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>Motion sensor</Text>
             <Text style={[styles.description, { color: theme.textSecondary }]}>
               ESP32 inbound HTTP listener
             </Text>
           </View>
           <Text
-            style={[
-              styles.status,
-              { color: health.isRunning ? theme.success : theme.warning },
-            ]}
+            style={[styles.status, { color: health.isRunning ? theme.success : theme.warning }]}
           >
-            {health.isRunning
-              ? 'Running'
-              : health.needsSharedSecret
-                ? 'Needs secret'
-                : 'Stopped'}
+            {health.isRunning ? 'Running' : health.needsSharedSecret ? 'Needs secret' : 'Stopped'}
           </Text>
         </View>
 
         <View style={styles.statusGrid}>
-          <StatusValue
-            label="Tablet IP"
-            value={localIpAddress ?? 'Unavailable'}
-          />
+          <StatusValue label="Tablet IP" value={localIpAddress ?? 'Unavailable'} />
           <StatusValue label="Port" value={String(health.port)} />
           <StatusValue
             label="Last motion"
@@ -93,14 +65,10 @@ export default function SettingsScreen() {
         </View>
 
         {health.lastError !== null && (
-          <Text style={[styles.error, { color: theme.error }]}>
-            {health.lastError}
-          </Text>
+          <Text style={[styles.error, { color: theme.error }]}>{health.lastError}</Text>
         )}
 
-        <Text style={[styles.label, { color: theme.textSecondary }]}>
-          Listener port
-        </Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Listener port</Text>
         <TextInput
           accessibilityLabel="Motion listener port"
           keyboardType="number-pad"
@@ -116,17 +84,13 @@ export default function SettingsScreen() {
           value={editedPortText ?? String(health.port)}
         />
 
-        <Text style={[styles.label, { color: theme.textSecondary }]}>
-          Shared secret
-        </Text>
+        <Text style={[styles.label, { color: theme.textSecondary }]}>Shared secret</Text>
         <TextInput
           accessibilityLabel="Motion shared secret"
           autoCapitalize="none"
           onChangeText={setSharedSecret}
           placeholder={
-            health.needsSharedSecret
-              ? 'Required'
-              : 'Leave blank to keep existing secret'
+            health.needsSharedSecret ? 'Required' : 'Leave blank to keep existing secret'
           }
           placeholderTextColor={theme.textSecondary}
           secureTextEntry
@@ -154,22 +118,18 @@ export default function SettingsScreen() {
             pressed && styles.pressed,
           ]}
         >
-          <Text style={styles.buttonText}>
-            {isSaving ? 'Saving…' : 'Save and start listener'}
-          </Text>
+          <Text style={styles.buttonText}>{isSaving ? 'Saving…' : 'Save and start listener'}</Text>
         </Pressable>
         {feedback !== null && (
-          <Text style={[styles.feedback, { color: theme.textSecondary }]}>
-            {feedback}
-          </Text>
+          <Text style={[styles.feedback, { color: theme.textSecondary }]}>{feedback}</Text>
         )}
 
         <Text style={[styles.instructions, { color: theme.textSecondary }]}>
           POST http://{localIpAddress ?? 'TABLET_IP'}:{health.port}
-          /motion-detected with Content-Type: application/json and the
-          X-Home-Hub-Key header.
+          /motion-detected with Content-Type: application/json and the X-Home-Hub-Key header.
         </Text>
       </View>
+      <SpotifySettings />
     </ScrollView>
   );
 }
@@ -178,12 +138,8 @@ function StatusValue({ label, value }: { label: string; value: string }) {
   const { theme } = useTheme();
   return (
     <View style={styles.statusValue}>
-      <Text style={[styles.statusLabel, { color: theme.textSecondary }]}>
-        {label}
-      </Text>
-      <Text style={[styles.statusText, { color: theme.textPrimary }]}>
-        {value}
-      </Text>
+      <Text style={[styles.statusLabel, { color: theme.textSecondary }]}>{label}</Text>
+      <Text style={[styles.statusText, { color: theme.textPrimary }]}>{value}</Text>
     </View>
   );
 }

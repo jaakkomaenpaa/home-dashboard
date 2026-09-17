@@ -16,12 +16,7 @@ import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepo
 import { WizRepository } from '@/db/repositories/WizRepository';
 import { nativeUdpTransport } from '@/integrations/wiz/UdpTransport';
 import { WizClient } from '@/integrations/wiz/WizClient';
-import {
-  WizDevice,
-  WizGroup,
-  WizScene,
-  WizStateUpdate,
-} from '@/integrations/wiz/types';
+import { WizDevice, WizGroup, WizScene, WizStateUpdate } from '@/integrations/wiz/types';
 import { WizService } from '@/services/WizService';
 import { useTheme } from '@/theme/ThemeContext';
 import { createEntityId } from '@/utils/createEntityId';
@@ -90,13 +85,9 @@ export default function LightsScreen() {
     return () => clearInterval(timer);
   }, [loadData, repository, service]);
 
-  const selectedDevice =
-    devices.find((device) => device.id === selectedDeviceId) ?? null;
+  const selectedDevice = devices.find((device) => device.id === selectedDeviceId) ?? null;
 
-  async function runOperation(
-    operation: () => Promise<void>,
-    successMessage?: string,
-  ) {
+  async function runOperation(operation: () => Promise<void>, successMessage?: string) {
     setIsBusy(true);
     setMessage(null);
     try {
@@ -104,19 +95,13 @@ export default function LightsScreen() {
       await loadData();
       if (successMessage !== undefined) setMessage(successMessage);
     } catch (error: unknown) {
-      setMessage(
-        error instanceof Error ? error.message : 'The operation failed',
-      );
+      setMessage(error instanceof Error ? error.message : 'The operation failed');
     } finally {
       setIsBusy(false);
     }
   }
 
-  function toggleSelection(
-    current: Set<string>,
-    id: string,
-    update: (next: Set<string>) => void,
-  ) {
+  function toggleSelection(current: Set<string>, id: string, update: (next: Set<string>) => void) {
     const next = new Set(current);
     if (next.has(id)) next.delete(id);
     else next.add(id);
@@ -124,15 +109,10 @@ export default function LightsScreen() {
   }
 
   return (
-    <ScrollView
-      style={{ backgroundColor: theme.background }}
-      contentContainerStyle={styles.screen}
-    >
+    <ScrollView style={{ backgroundColor: theme.background }} contentContainerStyle={styles.screen}>
       <View style={styles.headingRow}>
         <View>
-          <Text style={[styles.title, { color: theme.textPrimary }]}>
-            Lights
-          </Text>
+          <Text style={[styles.title, { color: theme.textPrimary }]}>Lights</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
             WiZ bulbs, groups, and scenes
           </Text>
@@ -144,9 +124,7 @@ export default function LightsScreen() {
           style={[
             styles.message,
             {
-              color: message.includes('failed')
-                ? theme.error
-                : theme.textSecondary,
+              color: message.includes('failed') ? theme.error : theme.textSecondary,
             },
           ]}
         >
@@ -201,11 +179,7 @@ export default function LightsScreen() {
                   label="Save selected"
                   onPress={() =>
                     runOperation(async () => {
-                      await service.updateDevice(
-                        selectedDevice,
-                        name,
-                        ipAddress,
-                      );
+                      await service.updateDevice(selectedDevice, name, ipAddress);
                       setName('');
                       setIpAddress('');
                     }, 'Bulb updated')
@@ -225,9 +199,7 @@ export default function LightsScreen() {
             }
           >
             {devices.length === 0 && (
-              <MutedText>
-                No bulbs configured. Add one by its reserved LAN IP.
-              </MutedText>
+              <MutedText>No bulbs configured. Add one by its reserved LAN IP.</MutedText>
             )}
             {devices.map((device) => (
               <Pressable
@@ -246,9 +218,7 @@ export default function LightsScreen() {
                 ]}
               >
                 <View style={styles.rowGrow}>
-                  <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
-                    {device.name}
-                  </Text>
+                  <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{device.name}</Text>
                   <Text style={{ color: theme.textSecondary }}>
                     {device.ipAddress} ·{' '}
                     {device.lastError === null
@@ -282,17 +252,14 @@ export default function LightsScreen() {
             <SelectionList
               devices={devices}
               selectedIds={groupDeviceIds}
-              onToggle={(id) =>
-                toggleSelection(groupDeviceIds, id, setGroupDeviceIds)
-              }
+              onToggle={(id) => toggleSelection(groupDeviceIds, id, setGroupDeviceIds)}
             />
             <ActionButton
               primary
               label={editingGroupId === null ? 'Create group' : 'Save group'}
               onPress={() =>
                 runOperation(async () => {
-                  if (!groupName.trim())
-                    throw new Error('Group name is required');
+                  if (!groupName.trim()) throw new Error('Group name is required');
                   await repository.saveGroup({
                     id: editingGroupId ?? createEntityId('group'),
                     name: groupName,
@@ -307,17 +274,11 @@ export default function LightsScreen() {
               }
             />
             {groups.map((group) => (
-              <View
-                key={group.id}
-                style={[styles.listRow, { borderColor: theme.border }]}
-              >
+              <View key={group.id} style={[styles.listRow, { borderColor: theme.border }]}>
                 <View style={styles.rowGrow}>
-                  <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
-                    {group.name}
-                  </Text>
+                  <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{group.name}</Text>
                   <Text style={{ color: theme.textSecondary }}>
-                    {group.deviceIds.length} devices{' '}
-                    {group.isFavorite ? '· Overview favorite' : ''}
+                    {group.deviceIds.length} devices {group.isFavorite ? '· Overview favorite' : ''}
                   </Text>
                 </View>
                 <ActionButton
@@ -354,9 +315,7 @@ export default function LightsScreen() {
                 <ActionButton
                   destructive
                   label="Delete"
-                  onPress={() =>
-                    runOperation(async () => repository.deleteGroup(group.id))
-                  }
+                  onPress={() => runOperation(async () => repository.deleteGroup(group.id))}
                 />
               </View>
             ))}
@@ -370,8 +329,7 @@ export default function LightsScreen() {
             ) : (
               <>
                 <Text style={{ color: theme.textSecondary }}>
-                  {selectedDevice.ipAddress} ·{' '}
-                  {selectedDevice.state?.brightness ?? '—'}% ·{' '}
+                  {selectedDevice.ipAddress} · {selectedDevice.state?.brightness ?? '—'}% ·{' '}
                   {selectedDevice.state?.colorTemperature ?? '—'} K
                 </Text>
                 <ControlRow label="Power">
@@ -390,41 +348,29 @@ export default function LightsScreen() {
                 <ControlRow label="Brightness">
                   <ActionButton
                     label="25%"
-                    onPress={() =>
-                      setSelected(selectedDevice, { brightness: 25 })
-                    }
+                    onPress={() => setSelected(selectedDevice, { brightness: 25 })}
                   />
                   <ActionButton
                     label="50%"
-                    onPress={() =>
-                      setSelected(selectedDevice, { brightness: 50 })
-                    }
+                    onPress={() => setSelected(selectedDevice, { brightness: 50 })}
                   />
                   <ActionButton
                     label="100%"
-                    onPress={() =>
-                      setSelected(selectedDevice, { brightness: 100 })
-                    }
+                    onPress={() => setSelected(selectedDevice, { brightness: 100 })}
                   />
                 </ControlRow>
                 <ControlRow label="Color temperature">
                   <ActionButton
                     label="2700 K"
-                    onPress={() =>
-                      setSelected(selectedDevice, { colorTemperature: 2700 })
-                    }
+                    onPress={() => setSelected(selectedDevice, { colorTemperature: 2700 })}
                   />
                   <ActionButton
                     label="4000 K"
-                    onPress={() =>
-                      setSelected(selectedDevice, { colorTemperature: 4000 })
-                    }
+                    onPress={() => setSelected(selectedDevice, { colorTemperature: 4000 })}
                   />
                   <ActionButton
                     label="6500 K"
-                    onPress={() =>
-                      setSelected(selectedDevice, { colorTemperature: 6500 })
-                    }
+                    onPress={() => setSelected(selectedDevice, { colorTemperature: 6500 })}
                   />
                 </ControlRow>
                 <ControlRow label="Color">
@@ -444,15 +390,10 @@ export default function LightsScreen() {
                 </ControlRow>
                 <View style={styles.buttonRow}>
                   <ActionButton
-                    label={
-                      selectedDevice.isFavorite ? 'Remove favorite' : 'Favorite'
-                    }
+                    label={selectedDevice.isFavorite ? 'Remove favorite' : 'Favorite'}
                     onPress={() =>
                       runOperation(async () =>
-                        repository.setDeviceFavorite(
-                          selectedDevice.id,
-                          !selectedDevice.isFavorite,
-                        ),
+                        repository.setDeviceFavorite(selectedDevice.id, !selectedDevice.isFavorite),
                       )
                     }
                   />
@@ -460,24 +401,18 @@ export default function LightsScreen() {
                     destructive
                     label="Delete"
                     onPress={() =>
-                      Alert.alert(
-                        'Delete bulb?',
-                        'Scene references must be removed first.',
-                        [
-                          { text: 'Cancel', style: 'cancel' },
-                          {
-                            text: 'Delete',
-                            style: 'destructive',
-                            onPress: () =>
-                              void runOperation(async () => {
-                                await repository.deleteDevice(
-                                  selectedDevice.id,
-                                );
-                                setSelectedDeviceId(null);
-                              }),
-                          },
-                        ],
-                      )
+                      Alert.alert('Delete bulb?', 'Scene references must be removed first.', [
+                        { text: 'Cancel', style: 'cancel' },
+                        {
+                          text: 'Delete',
+                          style: 'destructive',
+                          onPress: () =>
+                            void runOperation(async () => {
+                              await repository.deleteDevice(selectedDevice.id);
+                              setSelectedDeviceId(null);
+                            }),
+                        },
+                      ])
                     }
                   />
                 </View>
@@ -493,9 +428,7 @@ export default function LightsScreen() {
               onChangeText={setSceneName}
               style={[styles.input, themedBorder(theme)]}
             />
-            <MutedText>
-              Targets turn on at 70%. Select any bulbs and groups.
-            </MutedText>
+            <MutedText>Targets turn on at 70%. Select any bulbs and groups.</MutedText>
             {[
               ...devices.map((device) => ({
                 id: `device:${device.id}`,
@@ -508,9 +441,7 @@ export default function LightsScreen() {
             ].map((target) => (
               <Pressable
                 key={target.id}
-                onPress={() =>
-                  toggleSelection(sceneTargetIds, target.id, setSceneTargetIds)
-                }
+                onPress={() => toggleSelection(sceneTargetIds, target.id, setSceneTargetIds)}
                 style={styles.selectionRow}
               >
                 <Text style={{ color: theme.textPrimary }}>
@@ -523,8 +454,7 @@ export default function LightsScreen() {
               label={editingSceneId === null ? 'Create scene' : 'Save scene'}
               onPress={() =>
                 runOperation(async () => {
-                  if (!sceneName.trim())
-                    throw new Error('Scene name is required');
+                  if (!sceneName.trim()) throw new Error('Scene name is required');
                   if (sceneTargetIds.size === 0)
                     throw new Error('Select at least one scene target');
                   await repository.saveScene({
@@ -551,25 +481,17 @@ export default function LightsScreen() {
               }
             />
             {scenes.map((scene) => (
-              <View
-                key={scene.id}
-                style={[styles.listRow, { borderColor: theme.border }]}
-              >
+              <View key={scene.id} style={[styles.listRow, { borderColor: theme.border }]}>
                 <View style={styles.rowGrow}>
-                  <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>
-                    {scene.name}
-                  </Text>
-                  <Text style={{ color: theme.textSecondary }}>
-                    {scene.targets.length} targets
-                  </Text>
+                  <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{scene.name}</Text>
+                  <Text style={{ color: theme.textSecondary }}>{scene.targets.length} targets</Text>
                 </View>
                 <ActionButton
                   label="Activate"
                   onPress={() =>
                     runOperation(async () => {
                       const result = await service.activateScene(scene);
-                      if (result.isPartialFailure)
-                        throw new Error('Scene partially failed');
+                      if (result.isPartialFailure) throw new Error('Scene partially failed');
                     })
                   }
                 />
@@ -580,9 +502,7 @@ export default function LightsScreen() {
                     setSceneName(scene.name);
                     setSceneTargetIds(
                       new Set(
-                        scene.targets.map(
-                          (target) => `${target.targetType}:${target.targetId}`,
-                        ),
+                        scene.targets.map((target) => `${target.targetType}:${target.targetId}`),
                       ),
                     );
                   }}
@@ -590,9 +510,7 @@ export default function LightsScreen() {
                 <ActionButton
                   destructive
                   label="Delete"
-                  onPress={() =>
-                    runOperation(async () => repository.deleteScene(scene.id))
-                  }
+                  onPress={() => runOperation(async () => repository.deleteScene(scene.id))}
                 />
               </View>
             ))}
@@ -622,19 +540,10 @@ function Panel({
 }) {
   const { theme } = useTheme();
   return (
-    <View
-      style={[
-        styles.panel,
-        { backgroundColor: theme.panel, borderColor: theme.border },
-      ]}
-    >
+    <View style={[styles.panel, { backgroundColor: theme.panel, borderColor: theme.border }]}>
       <View style={styles.panelHeader}>
-        <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>
-          {title}
-        </Text>
-        {actionLabel && onAction && (
-          <ActionButton label={actionLabel} onPress={onAction} />
-        )}
+        <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>{title}</Text>
+        {actionLabel && onAction && <ActionButton label={actionLabel} onPress={onAction} />}
       </View>
       {children}
     </View>
@@ -668,11 +577,7 @@ function ActionButton({
     >
       <Text
         style={{
-          color: destructive
-            ? theme.error
-            : primary
-              ? '#ffffff'
-              : theme.textPrimary,
+          color: destructive ? theme.error : primary ? '#ffffff' : theme.textPrimary,
           fontWeight: '600',
         }}
       >
@@ -695,11 +600,7 @@ function SelectionList({
   return (
     <View>
       {devices.map((device) => (
-        <Pressable
-          key={device.id}
-          onPress={() => onToggle(device.id)}
-          style={styles.selectionRow}
-        >
+        <Pressable key={device.id} onPress={() => onToggle(device.id)} style={styles.selectionRow}>
           <Text style={{ color: theme.textPrimary }}>
             {selectedIds.has(device.id) ? '☑' : '☐'} {device.name}
           </Text>
@@ -709,19 +610,11 @@ function SelectionList({
   );
 }
 
-function ControlRow({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
+function ControlRow({ label, children }: { label: string; children: React.ReactNode }) {
   const { theme } = useTheme();
   return (
     <View style={styles.controlRow}>
-      <Text style={[styles.controlLabel, { color: theme.textPrimary }]}>
-        {label}
-      </Text>
+      <Text style={[styles.controlLabel, { color: theme.textPrimary }]}>{label}</Text>
       <View style={styles.buttonRow}>{children}</View>
     </View>
   );
@@ -729,11 +622,7 @@ function ControlRow({
 
 function MutedText({ children }: { children: React.ReactNode }) {
   const { theme } = useTheme();
-  return (
-    <Text style={{ color: theme.textSecondary, marginVertical: 8 }}>
-      {children}
-    </Text>
-  );
+  return <Text style={{ color: theme.textSecondary, marginVertical: 8 }}>{children}</Text>;
 }
 function themedBorder(theme: ReturnType<typeof useTheme>['theme']) {
   return {

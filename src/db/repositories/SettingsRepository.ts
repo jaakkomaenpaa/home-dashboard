@@ -52,10 +52,7 @@ export class SettingsRepository {
   }
 
   public async delete(key: string): Promise<boolean> {
-    const result = await this.database.runAsync(
-      'DELETE FROM app_settings WHERE key = ?',
-      key,
-    );
+    const result = await this.database.runAsync('DELETE FROM app_settings WHERE key = ?', key);
     return result.changes > 0;
   }
 

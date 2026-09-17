@@ -2,10 +2,7 @@ import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepo
 import { WizRepository } from '@/db/repositories/WizRepository';
 import { AlarmAction } from '@/domain/alarms/types';
 
-import {
-  AlarmActionExecutionResult,
-  AlarmActionExecutor,
-} from './AlarmActionRunner';
+import { AlarmActionExecutionResult, AlarmActionExecutor } from './AlarmActionRunner';
 import { WizService } from './WizService';
 
 export class WizAlarmActionExecutor implements AlarmActionExecutor {
@@ -15,9 +12,7 @@ export class WizAlarmActionExecutor implements AlarmActionExecutor {
     private readonly diagnostics: DiagnosticEventRepository,
   ) {}
 
-  public async execute(
-    action: AlarmAction,
-  ): Promise<AlarmActionExecutionResult> {
+  public async execute(action: AlarmAction): Promise<AlarmActionExecutionResult> {
     if (action.config.type !== 'wiz_activate_scene') {
       return {
         isSuccess: false,
@@ -27,9 +22,7 @@ export class WizAlarmActionExecutor implements AlarmActionExecutor {
       };
     }
     const sceneId = action.config.sceneId;
-    const scene = (await this.repository.listScenes()).find(
-      (item) => item.id === sceneId,
-    );
+    const scene = (await this.repository.listScenes()).find((item) => item.id === sceneId);
     if (scene === undefined) {
       return {
         isSuccess: false,

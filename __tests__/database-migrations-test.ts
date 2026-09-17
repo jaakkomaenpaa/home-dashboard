@@ -49,9 +49,7 @@ describe('database migrations', () => {
       'wiz_scene_targets',
       'wiz_scenes',
     ]);
-    await expect(
-      database.getFirstAsync<ForeignKeysRow>('PRAGMA foreign_keys'),
-    ).resolves.toEqual({
+    await expect(database.getFirstAsync<ForeignKeysRow>('PRAGMA foreign_keys')).resolves.toEqual({
       foreign_keys: 1,
     });
   });
@@ -68,9 +66,7 @@ describe('database migrations', () => {
     await expect(
       migrateDatabase(database, [initialSchemaMigration, secondMigration]),
     ).resolves.toBe(2);
-    await expect(
-      database.getFirstAsync<UserVersionRow>('PRAGMA user_version'),
-    ).resolves.toEqual({
+    await expect(database.getFirstAsync<UserVersionRow>('PRAGMA user_version')).resolves.toEqual({
       user_version: 2,
     });
     await expect(
@@ -86,9 +82,7 @@ describe('database migrations', () => {
       version: 2,
       name: 'failing_migration',
       migrate: async (transaction) => {
-        await transaction.execAsync(
-          'CREATE TABLE should_be_rolled_back (id TEXT)',
-        );
+        await transaction.execAsync('CREATE TABLE should_be_rolled_back (id TEXT)');
         throw new Error('Deliberate migration failure');
       },
     };
@@ -96,9 +90,7 @@ describe('database migrations', () => {
     await expect(
       migrateDatabase(database, [initialSchemaMigration, failingMigration]),
     ).rejects.toThrow('Deliberate migration failure');
-    await expect(
-      database.getFirstAsync<UserVersionRow>('PRAGMA user_version'),
-    ).resolves.toEqual({
+    await expect(database.getFirstAsync<UserVersionRow>('PRAGMA user_version')).resolves.toEqual({
       user_version: 1,
     });
     await expect(

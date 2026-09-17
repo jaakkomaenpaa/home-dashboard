@@ -18,10 +18,7 @@ type MotionHttpModuleEvents = {
 declare class MotionHttpModule extends NativeModule<MotionHttpModuleEvents> {
   getStatus(): NativeMotionListenerStatus;
   getLocalIpAddress(): string | null;
-  start(
-    port: number,
-    sharedSecret: string,
-  ): Promise<NativeMotionListenerStatus>;
+  start(port: number, sharedSecret: string): Promise<NativeMotionListenerStatus>;
   stop(): Promise<NativeMotionListenerStatus>;
 }
 

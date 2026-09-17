@@ -8,39 +8,25 @@ type TimeParts = { hour: number; minute: number; second: number };
 export function validateAlarmSchedule(
   alarm: Pick<
     Alarm,
-    | 'scheduleType'
-    | 'startTimeLocal'
-    | 'endTimeLocal'
-    | 'oneTimeDate'
-    | 'weekdays'
+    'scheduleType' | 'startTimeLocal' | 'endTimeLocal' | 'oneTimeDate' | 'weekdays'
   >,
 ): void {
   parseTime(alarm.startTimeLocal);
   parseTime(alarm.endTimeLocal);
   if (alarm.scheduleType === 'recurring') {
-    if (alarm.weekdays.length === 0)
-      throw new Error('Select at least one weekday');
+    if (alarm.weekdays.length === 0) throw new Error('Select at least one weekday');
     if (
-      alarm.weekdays.some(
-        (weekday) => !Number.isInteger(weekday) || weekday < 1 || weekday > 7,
-      )
+      alarm.weekdays.some((weekday) => !Number.isInteger(weekday) || weekday < 1 || weekday > 7)
     ) {
       throw new Error('Alarm weekdays must be ISO weekdays from 1 to 7');
     }
-    if (alarm.oneTimeDate !== null)
-      throw new Error('Recurring alarms cannot have a one-time date');
-  } else if (
-    alarm.oneTimeDate === null ||
-    !DATE_PATTERN.test(alarm.oneTimeDate)
-  ) {
+    if (alarm.oneTimeDate !== null) throw new Error('Recurring alarms cannot have a one-time date');
+  } else if (alarm.oneTimeDate === null || !DATE_PATTERN.test(alarm.oneTimeDate)) {
     throw new Error('One-time alarms require a YYYY-MM-DD date');
   }
 }
 
-export function getEligibleOccurrence(
-  alarm: Alarm,
-  instant: Date,
-): AlarmOccurrence | null {
+export function getEligibleOccurrence(alarm: Alarm, instant: Date): AlarmOccurrence | null {
   if (!alarm.isEnabled) return null;
   validateAlarmSchedule(alarm);
   const candidates = getCandidateStartDates(alarm, instant);
@@ -56,17 +42,11 @@ export function getEligibleOccurrence(
   return null;
 }
 
-export function getNextOccurrence(
-  alarm: Alarm,
-  after: Date,
-): AlarmOccurrence | null {
+export function getNextOccurrence(alarm: Alarm, after: Date): AlarmOccurrence | null {
   if (!alarm.isEnabled) return null;
   validateAlarmSchedule(alarm);
   if (alarm.scheduleType === 'one_time') {
-    const occurrence = createOccurrence(
-      alarm,
-      parseLocalDate(alarm.oneTimeDate!),
-    );
+    const occurrence = createOccurrence(alarm, parseLocalDate(alarm.oneTimeDate!));
     return occurrence.end.getTime() > after.getTime() ? occurrence : null;
   }
   const today = startOfLocalDay(after);
@@ -83,8 +63,7 @@ export function isExpiredOneTimeAlarm(alarm: Alarm, instant: Date): boolean {
   if (alarm.scheduleType !== 'one_time') return false;
   validateAlarmSchedule(alarm);
   return (
-    createOccurrence(alarm, parseLocalDate(alarm.oneTimeDate!)).end.getTime() <=
-    instant.getTime()
+    createOccurrence(alarm, parseLocalDate(alarm.oneTimeDate!)).end.getTime() <= instant.getTime()
   );
 }
 
@@ -102,8 +81,7 @@ export function selectWinningOccurrence(
 }
 
 function getCandidateStartDates(alarm: Alarm, instant: Date): Date[] {
-  if (alarm.scheduleType === 'one_time')
-    return [parseLocalDate(alarm.oneTimeDate!)];
+  if (alarm.scheduleType === 'one_time') return [parseLocalDate(alarm.oneTimeDate!)];
   const today = startOfLocalDay(instant);
   return [addLocalDays(today, -1), today].filter((date) =>
     alarm.weekdays.includes(getIsoWeekday(date)),
@@ -146,8 +124,7 @@ function normalizeTime(value: string): string {
 function parseLocalDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number);
   const date = new Date(year!, month! - 1, day!);
-  if (formatLocalDate(date) !== value)
-    throw new Error('One-time alarm date is invalid');
+  if (formatLocalDate(date) !== value) throw new Error('One-time alarm date is invalid');
   return date;
 }
 

@@ -1,10 +1,5 @@
 import { AlarmRepository } from '@/db/repositories/AlarmRepository';
-import {
-  Alarm,
-  AlarmAction,
-  AlarmRun,
-  AlarmRunStatus,
-} from '@/domain/alarms/types';
+import { Alarm, AlarmAction, AlarmRun, AlarmRunStatus } from '@/domain/alarms/types';
 
 export type AlarmActionExecutionResult =
   | { isSuccess: true }
@@ -24,24 +19,15 @@ export const ALARM_ACTION_RETRY_DELAYS_MS = [2_000, 5_000] as const;
 export class AlarmActionRunner {
   public constructor(
     private readonly repository: AlarmRepository,
-    private readonly executors: Record<
-      AlarmAction['type'],
-      AlarmActionExecutor
-    >,
-    private readonly sleep: (milliseconds: number) => Promise<void> = (
-      milliseconds,
-    ) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
+    private readonly executors: Record<AlarmAction['type'], AlarmActionExecutor>,
+    private readonly sleep: (milliseconds: number) => Promise<void> = (milliseconds) =>
+      new Promise((resolve) => setTimeout(resolve, milliseconds)),
     private readonly getCurrentDate: () => Date = () => new Date(),
   ) {}
 
-  public async executeRun(
-    alarm: Alarm,
-    run: AlarmRun,
-  ): Promise<AlarmRunStatus> {
+  public async executeRun(alarm: Alarm, run: AlarmRun): Promise<AlarmRunStatus> {
     const actions = alarm.actions.filter((action) => action.isEnabled);
-    const outcomes = await Promise.all(
-      actions.map((action) => this.executeAction(run, action)),
-    );
+    const outcomes = await Promise.all(actions.map((action) => this.executeAction(run, action)));
     const successCount = outcomes.filter(Boolean).length;
     const overallStatus: Exclude<AlarmRunStatus, 'running'> =
       successCount === outcomes.length
@@ -49,18 +35,11 @@ export class AlarmActionRunner {
         : successCount === 0
           ? 'failed'
           : 'partial_failure';
-    await this.repository.completeRun(
-      run.id,
-      overallStatus,
-      this.getCurrentDate().toISOString(),
-    );
+    await this.repository.completeRun(run.id, overallStatus, this.getCurrentDate().toISOString());
     return overallStatus;
   }
 
-  private async executeAction(
-    run: AlarmRun,
-    action: AlarmAction,
-  ): Promise<boolean> {
+  private async executeAction(run: AlarmRun, action: AlarmAction): Promise<boolean> {
     const actionRun = await this.repository.createActionRun(run.id, action.id);
     if (action.delayMs > 0) await this.sleep(action.delayMs);
 
@@ -77,8 +56,7 @@ export class AlarmActionRunner {
         result = {
           isSuccess: false,
           errorCode: 'unexpected_error',
-          errorMessage:
-            error instanceof Error ? error.message : 'Unknown action error',
+          errorMessage: error instanceof Error ? error.message : 'Unknown action error',
           isRetryable: true,
         };
       }
@@ -110,9 +88,7 @@ export class AlarmActionRunner {
 }
 
 export class FakeAlarmActionExecutor implements AlarmActionExecutor {
-  public async execute(
-    _action: AlarmAction,
-  ): Promise<AlarmActionExecutionResult> {
+  public async execute(_action: AlarmAction): Promise<AlarmActionExecutionResult> {
     return { isSuccess: true };
   }
 }

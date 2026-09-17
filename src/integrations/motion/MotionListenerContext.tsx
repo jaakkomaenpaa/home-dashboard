@@ -16,11 +16,7 @@ import { SecureStorage } from '@/security/SecureStorage';
 import { createAlarmEngine } from '@/services/createAlarmEngine';
 
 import { MotionListenerService } from './MotionListenerService';
-import {
-  DEFAULT_MOTION_HTTP_PORT,
-  MotionEvent,
-  MotionListenerHealth,
-} from './types';
+import { DEFAULT_MOTION_HTTP_PORT, MotionEvent, MotionListenerHealth } from './types';
 
 type MotionListenerContextValue = {
   health: MotionListenerHealth;
@@ -36,16 +32,12 @@ const initialHealth: MotionListenerHealth = {
   lastMotion: null,
 };
 
-const MotionListenerContext = createContext<MotionListenerContextValue | null>(
-  null,
-);
+const MotionListenerContext = createContext<MotionListenerContextValue | null>(null);
 
 export function MotionListenerProvider({ children }: PropsWithChildren) {
   const database = useDatabase();
   const [health, setHealth] = useState(initialHealth);
-  const [localIpAddress] = useState<string | null>(() =>
-    ExpoMotionHttp.getLocalIpAddress(),
-  );
+  const [localIpAddress] = useState<string | null>(() => ExpoMotionHttp.getLocalIpAddress());
   const service = useMemo(
     () =>
       (() => {
@@ -80,9 +72,7 @@ export function MotionListenerProvider({ children }: PropsWithChildren) {
   );
 
   return (
-    <MotionListenerContext.Provider
-      value={{ health, localIpAddress, configure }}
-    >
+    <MotionListenerContext.Provider value={{ health, localIpAddress, configure }}>
       {children}
     </MotionListenerContext.Provider>
   );
@@ -91,9 +81,7 @@ export function MotionListenerProvider({ children }: PropsWithChildren) {
 export function useMotionListener(): MotionListenerContextValue {
   const context = useContext(MotionListenerContext);
   if (context === null) {
-    throw new Error(
-      'useMotionListener must be used inside MotionListenerProvider',
-    );
+    throw new Error('useMotionListener must be used inside MotionListenerProvider');
   }
   return context;
 }

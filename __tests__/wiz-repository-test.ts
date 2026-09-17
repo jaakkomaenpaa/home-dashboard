@@ -10,10 +10,7 @@ describe('WizRepository', () => {
   beforeEach(async () => {
     database = new TestDatabaseConnection();
     await migrateDatabase(database);
-    repository = new WizRepository(
-      database,
-      () => new Date('2026-09-15T09:00:00.000Z'),
-    );
+    repository = new WizRepository(database, () => new Date('2026-09-15T09:00:00.000Z'));
     await repository.saveDevice({
       id: 'bulb-1',
       name: 'Desk',
@@ -91,9 +88,7 @@ describe('WizRepository', () => {
         targets: [{ targetId: 'bulb-1', state: { brightness: 60 } }],
       },
     ]);
-    await expect(repository.deleteDevice('bulb-1')).rejects.toThrow(
-      'referenced by a scene',
-    );
+    await expect(repository.deleteDevice('bulb-1')).rejects.toThrow('referenced by a scene');
   });
 
   test('rolls back a group update when a member does not exist', async () => {

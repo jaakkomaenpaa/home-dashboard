@@ -10,22 +10,14 @@ export function createGetPilotRequest(id: number): string {
   return serializeRequest({ id, method: 'getPilot', params: {} });
 }
 
-export function createSetPilotRequest(
-  id: number,
-  update: WizStateUpdate,
-): string {
+export function createSetPilotRequest(id: number, update: WizStateUpdate): string {
   const params: Record<string, boolean | number> = {};
 
   if (update.isOn !== undefined) params.state = update.isOn;
   if (update.brightness !== undefined)
     params.dimming = validateRange(update.brightness, 1, 100, 'brightness');
   if (update.colorTemperature !== undefined) {
-    params.temp = validateRange(
-      update.colorTemperature,
-      1_000,
-      10_000,
-      'color temperature',
-    );
+    params.temp = validateRange(update.colorTemperature, 1_000, 10_000, 'color temperature');
   }
   if (update.color !== undefined) {
     params.r = validateRange(update.color.red, 0, 255, 'red');
@@ -43,8 +35,7 @@ export function createSetPilotRequest(
 export function parseWizStateResponse(response: string): WizDeviceState {
   const payload = parseObject(response, 'WiZ response');
   const result = payload.result;
-  if (!isRecord(result))
-    throw new Error('WiZ response is missing a result object');
+  if (!isRecord(result)) throw new Error('WiZ response is missing a result object');
 
   return {
     isOn: readBoolean(result, 'state'),
@@ -68,16 +59,9 @@ function serializeRequest(request: WizRequest): string {
   return JSON.stringify(request);
 }
 
-function validateRange(
-  value: number,
-  minimum: number,
-  maximum: number,
-  name: string,
-): number {
+function validateRange(value: number, minimum: number, maximum: number, name: string): number {
   if (!Number.isInteger(value) || value < minimum || value > maximum) {
-    throw new Error(
-      `WiZ ${name} must be an integer between ${minimum} and ${maximum}`,
-    );
+    throw new Error(`WiZ ${name} must be an integer between ${minimum} and ${maximum}`);
   }
   return value;
 }
@@ -103,10 +87,7 @@ function readBoolean(record: Record<string, unknown>, key: string): boolean {
   return record[key];
 }
 
-function readOptionalNumber(
-  record: Record<string, unknown>,
-  key: string,
-): number | null {
+function readOptionalNumber(record: Record<string, unknown>, key: string): number | null {
   const value = record[key];
   if (value === undefined || value === null) return null;
   if (typeof value !== 'number' || !Number.isFinite(value))

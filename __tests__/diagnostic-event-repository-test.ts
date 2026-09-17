@@ -71,9 +71,7 @@ describe('DiagnosticEventRepository', () => {
     await repository.prune();
 
     await expect(
-      database.getFirstAsync<CountRow>(
-        'SELECT COUNT(*) AS count FROM diagnostic_events',
-      ),
+      database.getFirstAsync<CountRow>('SELECT COUNT(*) AS count FROM diagnostic_events'),
     ).resolves.toEqual({ count: MAX_DIAGNOSTIC_EVENT_COUNT });
     await expect(
       database.getFirstAsync<CountRow>(

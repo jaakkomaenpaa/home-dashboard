@@ -142,17 +142,12 @@ export class WizRepository {
         id,
       );
       if (reference !== null)
-        throw new Error(
-          'Device is referenced by a scene and cannot be deleted',
-        );
+        throw new Error('Device is referenced by a scene and cannot be deleted');
       await transaction.runAsync('DELETE FROM wiz_devices WHERE id = ?', id);
     });
   }
 
-  public async setDeviceFavorite(
-    id: string,
-    isFavorite: boolean,
-  ): Promise<void> {
+  public async setDeviceFavorite(id: string, isFavorite: boolean): Promise<void> {
     await this.database.runAsync(
       'UPDATE wiz_devices SET is_favorite = ?, updated_at = ? WHERE id = ?',
       isFavorite ? 1 : 0,
@@ -194,10 +189,7 @@ export class WizRepository {
         now,
         now,
       );
-      await transaction.runAsync(
-        'DELETE FROM wiz_group_devices WHERE group_id = ?',
-        input.id,
-      );
+      await transaction.runAsync('DELETE FROM wiz_group_devices WHERE group_id = ?', input.id);
       for (const deviceId of [...new Set(input.deviceIds)]) {
         await transaction.runAsync(
           'INSERT INTO wiz_group_devices (group_id, device_id) VALUES (?, ?)',
@@ -244,10 +236,7 @@ export class WizRepository {
         now,
         now,
       );
-      await transaction.runAsync(
-        'DELETE FROM wiz_scene_targets WHERE scene_id = ?',
-        input.id,
-      );
+      await transaction.runAsync('DELETE FROM wiz_scene_targets WHERE scene_id = ?', input.id);
       for (const target of input.targets) {
         await this.validateTarget(transaction, target);
         await transaction.runAsync(
@@ -268,14 +257,10 @@ export class WizRepository {
       `SELECT config_json FROM alarm_actions WHERE type = 'wiz_activate_scene'`,
     );
     const isReferenced = references.some((reference) => {
-      const config = parseObject(
-        reference.config_json,
-        'Stored WiZ alarm action',
-      );
+      const config = parseObject(reference.config_json, 'Stored WiZ alarm action');
       return config.sceneId === id;
     });
-    if (isReferenced)
-      throw new Error('Scene is referenced by an alarm and cannot be deleted');
+    if (isReferenced) throw new Error('Scene is referenced by an alarm and cannot be deleted');
     await this.database.runAsync('DELETE FROM wiz_scenes WHERE id = ?', id);
   }
 
@@ -325,10 +310,7 @@ export class WizRepository {
       port: row.port,
       isEnabled: row.enabled === 1,
       isFavorite: row.is_favorite === 1,
-      state:
-        row.last_state_json === null
-          ? null
-          : parseStoredDeviceState(row.last_state_json),
+      state: row.last_state_json === null ? null : parseStoredDeviceState(row.last_state_json),
       lastSeenAt: row.last_seen_at,
       lastError: row.last_error,
       createdAt: row.created_at,
@@ -345,15 +327,13 @@ export class WizRepository {
       `SELECT id FROM ${table} WHERE id = ?`,
       target.targetId,
     );
-    if (row === null)
-      throw new Error(`Scene target ${target.targetId} does not exist`);
+    if (row === null) throw new Error(`Scene target ${target.targetId} does not exist`);
   }
 }
 
 function parseStoredDeviceState(value: string): WizDeviceState {
   const parsed = parseObject(value, 'Stored WiZ device state');
-  if (typeof parsed.isOn !== 'boolean')
-    throw new Error('Stored WiZ device state is invalid');
+  if (typeof parsed.isOn !== 'boolean') throw new Error('Stored WiZ device state is invalid');
   return {
     isOn: parsed.isOn,
     brightness: readNullableNumber(parsed.brightness),
@@ -372,8 +352,7 @@ function parseStoredState(value: string): WizSceneTarget['state'] {
       throw new Error('Stored WiZ scene power state is invalid');
     state.isOn = parsed.isOn;
   }
-  if (parsed.brightness !== undefined)
-    state.brightness = readNumber(parsed.brightness);
+  if (parsed.brightness !== undefined) state.brightness = readNumber(parsed.brightness);
   if (parsed.colorTemperature !== undefined)
     state.colorTemperature = readNumber(parsed.colorTemperature);
   if (parsed.sceneId !== undefined) state.sceneId = readNumber(parsed.sceneId);

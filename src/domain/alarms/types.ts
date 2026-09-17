@@ -44,8 +44,7 @@ export type AlarmOccurrence = {
   end: Date;
 };
 
-export type AlarmRunStatus =
-  'running' | 'success' | 'partial_failure' | 'failed';
+export type AlarmRunStatus = 'running' | 'success' | 'partial_failure' | 'failed';
 export type AlarmRunType = 'scheduled' | 'manual';
 
 export type AlarmRun = {

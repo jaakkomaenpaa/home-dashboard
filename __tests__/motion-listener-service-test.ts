@@ -54,8 +54,7 @@ function createHarness(options: { secret?: string | null } = {}) {
     diagnostics,
     domainHandler,
     emit: (event: MotionEvent) => {
-      if (eventListener === null)
-        throw new Error('Listener was not registered');
+      if (eventListener === null) throw new Error('Listener was not registered');
       eventListener(event);
     },
   };
@@ -77,27 +76,16 @@ describe('MotionListenerService', () => {
       port: 8765,
       needsSharedSecret: false,
     });
-    expect(harness.nativeListener.start).toHaveBeenCalledWith(
-      8765,
-      'highly-private',
-    );
-    expect(JSON.stringify(harness.diagnostics.add.mock.calls)).not.toContain(
-      'highly-private',
-    );
+    expect(harness.nativeListener.start).toHaveBeenCalledWith(8765, 'highly-private');
+    expect(JSON.stringify(harness.diagnostics.add.mock.calls)).not.toContain('highly-private');
   });
 
   it('persists changes and restarts with a replaced secret', async () => {
     const harness = createHarness({ secret: 'new-secret' });
     await harness.service.configure(9000, 'new-secret');
-    expect(harness.secure.set).toHaveBeenCalledWith(
-      'motion.shared_secret',
-      'new-secret',
-    );
+    expect(harness.secure.set).toHaveBeenCalledWith('motion.shared_secret', 'new-secret');
     expect(harness.settings.set).toHaveBeenCalledWith('motion.http_port', 9000);
-    expect(harness.nativeListener.start).toHaveBeenCalledWith(
-      9000,
-      'new-secret',
-    );
+    expect(harness.nativeListener.start).toHaveBeenCalledWith(9000, 'new-secret');
   });
 
   it('records valid native events and hands them to the domain boundary', async () => {
@@ -122,9 +110,7 @@ describe('MotionListenerService', () => {
 
   it('rejects invalid ports before changing persisted configuration', async () => {
     const harness = createHarness({ secret: 'secret' });
-    await expect(harness.service.configure(70_000)).rejects.toThrow(
-      'between 1 and 65535',
-    );
+    await expect(harness.service.configure(70_000)).rejects.toThrow('between 1 and 65535');
     expect(harness.settings.set).not.toHaveBeenCalled();
   });
 });

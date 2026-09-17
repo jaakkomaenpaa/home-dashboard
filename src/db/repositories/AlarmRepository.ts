@@ -128,10 +128,7 @@ export class AlarmRepository {
         timestamp,
         timestamp,
       );
-      await transaction.runAsync(
-        'DELETE FROM alarm_weekdays WHERE alarm_id = ?',
-        id,
-      );
+      await transaction.runAsync('DELETE FROM alarm_weekdays WHERE alarm_id = ?', id);
       for (const weekday of [...new Set(input.weekdays)].sort()) {
         await transaction.runAsync(
           'INSERT INTO alarm_weekdays (alarm_id, weekday) VALUES (?, ?)',
@@ -171,10 +168,7 @@ export class AlarmRepository {
             existing.id,
           );
           if (hasHistory === null) {
-            await transaction.runAsync(
-              'DELETE FROM alarm_actions WHERE id = ?',
-              existing.id,
-            );
+            await transaction.runAsync('DELETE FROM alarm_actions WHERE id = ?', existing.id);
           } else {
             await transaction.runAsync(
               'UPDATE alarm_actions SET archived = 1, enabled = 0, updated_at = ? WHERE id = ?',
@@ -200,10 +194,7 @@ export class AlarmRepository {
   }
 
   public async deleteAlarm(id: string): Promise<boolean> {
-    const result = await this.database.runAsync(
-      'DELETE FROM alarms WHERE id = ?',
-      id,
-    );
+    const result = await this.database.runAsync('DELETE FROM alarms WHERE id = ?', id);
     return result.changes > 0;
   }
 
@@ -262,30 +253,15 @@ export class AlarmRepository {
     return wasConsumed ? this.getRun(runId) : null;
   }
 
-  public async createManualRun(
-    alarmId: string,
-    startedAt: string,
-  ): Promise<AlarmRun> {
+  public async createManualRun(alarmId: string, startedAt: string): Promise<AlarmRun> {
     const id = createEntityId('run');
-    await insertRun(
-      this.database,
-      id,
-      alarmId,
-      null,
-      'manual',
-      startedAt,
-      'manual',
-      {},
-    );
+    await insertRun(this.database, id, alarmId, null, 'manual', startedAt, 'manual', {});
     const run = await this.getRun(id);
     if (run === null) throw new Error('Manual alarm run could not be reloaded');
     return run;
   }
 
-  public async createActionRun(
-    alarmRunId: string,
-    actionId: string,
-  ): Promise<AlarmActionRun> {
+  public async createActionRun(alarmRunId: string, actionId: string): Promise<AlarmActionRun> {
     const id = createEntityId('action-run');
     await this.database.runAsync(
       `INSERT INTO alarm_action_runs (id, alarm_run_id, alarm_action_id, attempt_count, status)
@@ -402,10 +378,7 @@ export class AlarmRepository {
   }
 
   private toRun(row: RunRow): AlarmRun {
-    const metadata = JSON.parse(row.trigger_metadata_json) as Record<
-      string,
-      unknown
-    >;
+    const metadata = JSON.parse(row.trigger_metadata_json) as Record<string, unknown>;
     return {
       id: row.id,
       alarmId: row.alarm_id,
@@ -457,8 +430,7 @@ function validateActionInput(action: SaveAlarmActionInput): void {
   if (
     action.type === 'spotify_play_track' &&
     action.config.type === 'spotify_play_track' &&
-    (action.config.trackId.trim() === '' ||
-      action.config.trackUri.trim() === '')
+    (action.config.trackId.trim() === '' || action.config.trackUri.trim() === '')
   )
     throw new Error('Spotify alarm actions require a track');
 }

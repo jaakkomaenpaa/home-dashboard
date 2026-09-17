@@ -1,6 +1,5 @@
 export type JsonPrimitive = string | number | boolean | null;
-export type JsonValue =
-  JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
+export type JsonValue = JsonPrimitive | JsonValue[] | { [key: string]: JsonValue };
 
 export function parseStoredJson(value: string, context: string): JsonValue {
   let parsedValue: unknown;
@@ -19,10 +18,7 @@ export function parseStoredJson(value: string, context: string): JsonValue {
 }
 
 function isJsonValue(value: unknown): value is JsonValue {
-  if (
-    value === null ||
-    ['string', 'number', 'boolean'].includes(typeof value)
-  ) {
+  if (value === null || ['string', 'number', 'boolean'].includes(typeof value)) {
     return true;
   }
 

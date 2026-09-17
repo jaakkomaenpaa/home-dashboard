@@ -32,9 +32,7 @@ export async function migrateDatabase(
   await database.execAsync('PRAGMA foreign_keys = ON;');
   await database.execAsync('PRAGMA journal_mode = WAL;');
 
-  const versionRow = await database.getFirstAsync<UserVersionRow>(
-    'PRAGMA user_version;',
-  );
+  const versionRow = await database.getFirstAsync<UserVersionRow>('PRAGMA user_version;');
   const installedVersion = versionRow?.user_version ?? 0;
   const targetVersion = migrations.at(-1)?.version ?? 0;
 
@@ -51,9 +49,7 @@ export async function migrateDatabase(
 
     await database.withExclusiveTransactionAsync(async (transaction) => {
       await migration.migrate(transaction);
-      await transaction.execAsync(
-        `PRAGMA user_version = ${migration.version};`,
-      );
+      await transaction.execAsync(`PRAGMA user_version = ${migration.version};`);
     });
   }
 

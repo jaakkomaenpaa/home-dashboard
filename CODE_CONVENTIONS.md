@@ -387,9 +387,7 @@ Errors should contain useful context.
 Prefer:
 
 ```ts
-throw new Error(
-  `Failed to query WiZ bulb ${device.name} at ${device.ipAddress}`,
-);
+throw new Error(`Failed to query WiZ bulb ${device.name} at ${device.ipAddress}`);
 ```
 
 over:

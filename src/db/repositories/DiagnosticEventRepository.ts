@@ -6,15 +6,7 @@ export const DIAGNOSTIC_RETENTION_DAYS = 30;
 
 export type DiagnosticLevel = 'debug' | 'info' | 'warn' | 'error';
 export type DiagnosticCategory =
-  | 'system'
-  | 'database'
-  | 'motion'
-  | 'alarm'
-  | 'wiz'
-  | 'spotify'
-  | 'weather'
-  | 'transit'
-  | 'backup';
+  'system' | 'database' | 'motion' | 'alarm' | 'wiz' | 'spotify' | 'weather' | 'transit' | 'backup';
 
 export type DiagnosticEventInput = {
   level: DiagnosticLevel;
@@ -60,24 +52,15 @@ export class DiagnosticEventRepository {
         JSON.stringify(input.metadata ?? {}),
       );
       insertedId = result.lastInsertRowId;
-      await this.pruneWithConnection(
-        transaction,
-        this.getRetentionCutoff(timestamp),
-      );
+      await this.pruneWithConnection(transaction, this.getRetentionCutoff(timestamp));
     });
 
     return insertedId;
   }
 
   public async list(limit = 100): Promise<DiagnosticEvent[]> {
-    if (
-      !Number.isInteger(limit) ||
-      limit < 1 ||
-      limit > MAX_DIAGNOSTIC_EVENT_COUNT
-    ) {
-      throw new Error(
-        `Diagnostic event limit must be between 1 and ${MAX_DIAGNOSTIC_EVENT_COUNT}`,
-      );
+    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_DIAGNOSTIC_EVENT_COUNT) {
+      throw new Error(`Diagnostic event limit must be between 1 and ${MAX_DIAGNOSTIC_EVENT_COUNT}`);
     }
 
     const rows = await this.database.getAllAsync<DiagnosticEventRow>(
@@ -101,14 +84,8 @@ export class DiagnosticEventRepository {
     );
   }
 
-  private async pruneWithConnection(
-    database: DatabaseConnection,
-    cutoff: string,
-  ): Promise<void> {
-    await database.runAsync(
-      'DELETE FROM diagnostic_events WHERE timestamp < ?',
-      cutoff,
-    );
+  private async pruneWithConnection(database: DatabaseConnection, cutoff: string): Promise<void> {
+    await database.runAsync('DELETE FROM diagnostic_events WHERE timestamp < ?', cutoff);
     await database.runAsync(
       `DELETE FROM diagnostic_events
        WHERE id IN (
@@ -127,16 +104,9 @@ export class DiagnosticEventRepository {
   }
 
   private toDiagnosticEvent(row: DiagnosticEventRow): DiagnosticEvent {
-    const metadata = parseStoredJson(
-      row.metadata_json,
-      `diagnostic event ${row.id}`,
-    );
+    const metadata = parseStoredJson(row.metadata_json, `diagnostic event ${row.id}`);
 
-    if (
-      metadata === null ||
-      Array.isArray(metadata) ||
-      typeof metadata !== 'object'
-    ) {
+    if (metadata === null || Array.isArray(metadata) || typeof metadata !== 'object') {
       throw new Error(`Diagnostic event ${row.id} metadata must be an object`);
     }
 

@@ -19,6 +19,20 @@ Never put client secrets intended for confidential server apps into the mobile a
 
 Verify current Spotify scopes and playback requirements during implementation.
 
+### Implemented authorization constraints
+
+Home Hub uses Authorization Code with PKCE. The native redirect URI defaults to
+`home-hub://spotify-callback` and may be configured at build time with
+`EXPO_PUBLIC_SPOTIFY_REDIRECT_URI`; register the resulting URI exactly in the
+Spotify developer dashboard. The public client ID and initial playlist ID may
+likewise be supplied by `EXPO_PUBLIC_SPOTIFY_CLIENT_ID` and
+`EXPO_PUBLIC_SPOTIFY_DEFAULT_PLAYLIST_ID`. SQLite Settings values override the
+client and playlist defaults. The app requests `playlist-read-private`,
+`user-read-playback-state`, and `user-modify-playback-state`; it never embeds a
+client secret. Public environment variables are embedded in the app and must
+not contain secrets. Spotify Development Mode currently requires a Premium account
+and is subject to Spotify's development-user and quota restrictions.
+
 ## Settings
 
 User configures:
@@ -39,6 +53,11 @@ Within alarm editor:
 - persist Spotify track ID/URI.
 
 If playlist pagination is required, handle it.
+
+The adapter uses the current `GET /playlists/{playlist_id}/items` endpoint and
+follows every `next` page. Under current Development Mode rules, the playlist
+must be owned by the authenticated user or the user must be a collaborator.
+Normalized tracks are cached in SQLite for the alarm editor.
 
 ## Playback action
 

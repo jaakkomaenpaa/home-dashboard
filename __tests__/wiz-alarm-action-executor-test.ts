@@ -16,9 +16,7 @@ const action: AlarmAction = {
   updatedAt: '2026-09-15T00:00:00.000Z',
 };
 
-function createExecutor(
-  options: { hasScene?: boolean; hasFailure?: boolean } = {},
-) {
+function createExecutor(options: { hasScene?: boolean; hasFailure?: boolean } = {}) {
   const scene = {
     id: 'scene-1',
     name: 'Morning',
@@ -29,9 +27,7 @@ function createExecutor(
     updatedAt: '2026-09-15T00:00:00.000Z',
   };
   const repository = {
-    listScenes: jest.fn(async () =>
-      options.hasScene === false ? [] : [scene],
-    ),
+    listScenes: jest.fn(async () => (options.hasScene === false ? [] : [scene])),
   };
   const wizService = {
     activateScene: jest.fn(async () => ({

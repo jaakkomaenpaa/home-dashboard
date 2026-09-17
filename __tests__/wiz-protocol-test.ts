@@ -42,12 +42,10 @@ describe('WiZ protocol', () => {
 
   test('rejects empty and invalid state updates before transport', () => {
     expect(() => createSetPilotRequest(1, {})).toThrow('at least one field');
-    expect(() => createSetPilotRequest(1, { brightness: 0 })).toThrow(
-      'between 1 and 100',
+    expect(() => createSetPilotRequest(1, { brightness: 0 })).toThrow('between 1 and 100');
+    expect(() => createSetPilotRequest(1, { color: { red: 256, green: 0, blue: 0 } })).toThrow(
+      'between 0 and 255',
     );
-    expect(() =>
-      createSetPilotRequest(1, { color: { red: 256, green: 0, blue: 0 } }),
-    ).toThrow('between 0 and 255');
   });
 
   test('normalizes a getPilot response', () => {

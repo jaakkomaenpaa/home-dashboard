@@ -54,9 +54,7 @@ export class MotionListenerService {
     private readonly secureStorage: MotionSecureStorage,
     private readonly diagnosticRepository: MotionDiagnostics,
     private readonly handleDomainMotion: MotionDomainHandler,
-    private readonly notifyHealthChanged: (
-      health: MotionListenerHealth,
-    ) => void,
+    private readonly notifyHealthChanged: (health: MotionListenerHealth) => void,
   ) {}
 
   public async initialize(): Promise<MotionListenerHealth> {
@@ -79,10 +77,7 @@ export class MotionListenerService {
     return this.startListener(port, sharedSecret);
   }
 
-  public async configure(
-    port: number,
-    newSharedSecret?: string,
-  ): Promise<MotionListenerHealth> {
+  public async configure(port: number, newSharedSecret?: string): Promise<MotionListenerHealth> {
     this.validatePort(port);
     if (newSharedSecret !== undefined) {
       if (newSharedSecret.trim().length === 0) {
@@ -93,9 +88,7 @@ export class MotionListenerService {
 
     const sharedSecret = await this.secureStorage.get('motion.shared_secret');
     if (sharedSecret === null) {
-      throw new Error(
-        'Set a shared secret before starting the motion listener',
-      );
+      throw new Error('Set a shared secret before starting the motion listener');
     }
     await this.settingsRepository.set(MOTION_HTTP_PORT_SETTING_KEY, port);
     return this.startListener(port, sharedSecret);
@@ -111,10 +104,7 @@ export class MotionListenerService {
     await this.nativeListener.stop();
   }
 
-  private async startListener(
-    port: number,
-    sharedSecret: string,
-  ): Promise<MotionListenerHealth> {
+  private async startListener(port: number, sharedSecret: string): Promise<MotionListenerHealth> {
     try {
       const nativeHealth = await this.nativeListener.start(port, sharedSecret);
       await this.diagnosticRepository.add({
@@ -131,8 +121,7 @@ export class MotionListenerService {
         needsSharedSecret: false,
       });
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : 'Motion listener failed';
+      const message = error instanceof Error ? error.message : 'Motion listener failed';
       await this.diagnosticRepository.add({
         level: 'error',
         category: 'motion',
@@ -173,17 +162,14 @@ export class MotionListenerService {
         category: 'alarm',
         message: 'Motion event could not be processed by the alarm engine',
         metadata: {
-          reason:
-            error instanceof Error ? error.message : 'Unknown alarm error',
+          reason: error instanceof Error ? error.message : 'Unknown alarm error',
         },
       });
     }
   }
 
   private async loadConfiguredPort(): Promise<number> {
-    const setting = await this.settingsRepository.get(
-      MOTION_HTTP_PORT_SETTING_KEY,
-    );
+    const setting = await this.settingsRepository.get(MOTION_HTTP_PORT_SETTING_KEY);
     const port = setting?.value ?? DEFAULT_MOTION_HTTP_PORT;
     if (typeof port !== 'number' || !Number.isInteger(port)) {
       return DEFAULT_MOTION_HTTP_PORT;

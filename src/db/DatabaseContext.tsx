@@ -1,10 +1,4 @@
-import {
-  createContext,
-  PropsWithChildren,
-  useContext,
-  useEffect,
-  useState,
-} from 'react';
+import { createContext, PropsWithChildren, useContext, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { DatabaseConnection } from '@/db/connection';
@@ -30,9 +24,7 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
       .catch((error: unknown) => {
         if (isMounted) {
           setStartupError(
-            error instanceof Error
-              ? error
-              : new Error('Unknown database initialization failure'),
+            error instanceof Error ? error : new Error('Unknown database initialization failure'),
           );
         }
       });
@@ -45,12 +37,8 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
   if (startupError !== null) {
     return (
       <View style={[styles.centered, { backgroundColor: theme.background }]}>
-        <Text style={[styles.errorTitle, { color: theme.error }]}>
-          Database setup failed
-        </Text>
-        <Text style={[styles.message, { color: theme.textSecondary }]}>
-          {startupError.message}
-        </Text>
+        <Text style={[styles.errorTitle, { color: theme.error }]}>Database setup failed</Text>
+        <Text style={[styles.message, { color: theme.textSecondary }]}>{startupError.message}</Text>
       </View>
     );
   }
@@ -59,27 +47,19 @@ export function DatabaseProvider({ children }: PropsWithChildren) {
     return (
       <View style={[styles.centered, { backgroundColor: theme.background }]}>
         <ActivityIndicator color={theme.accent} size="large" />
-        <Text style={[styles.message, { color: theme.textSecondary }]}>
-          Preparing Home Hub…
-        </Text>
+        <Text style={[styles.message, { color: theme.textSecondary }]}>Preparing Home Hub…</Text>
       </View>
     );
   }
 
-  return (
-    <DatabaseContext.Provider value={database}>
-      {children}
-    </DatabaseContext.Provider>
-  );
+  return <DatabaseContext.Provider value={database}>{children}</DatabaseContext.Provider>;
 }
 
 export function useDatabase(): DatabaseConnection {
   const database = useContext(DatabaseContext);
 
   if (database === null) {
-    throw new Error(
-      'useDatabase must be used inside an initialized DatabaseProvider',
-    );
+    throw new Error('useDatabase must be used inside an initialized DatabaseProvider');
   }
 
   return database;

@@ -11,29 +11,18 @@ export function AppShell({ children }: PropsWithChildren) {
   const { mode, theme, toggleTheme } = useTheme();
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-    >
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>
       <View style={styles.layout}>
-        <View
-          style={[
-            styles.sidebar,
-            { backgroundColor: theme.panel, borderColor: theme.border },
-          ]}
-        >
+        <View style={[styles.sidebar, { backgroundColor: theme.panel, borderColor: theme.border }]}>
           <View>
             <Text style={[styles.brandMark, { color: theme.accent }]}>⌂</Text>
-            <Text style={[styles.brand, { color: theme.textPrimary }]}>
-              Home Hub
-            </Text>
+            <Text style={[styles.brand, { color: theme.textPrimary }]}>Home Hub</Text>
           </View>
           <View accessibilityRole="tablist" style={styles.navigation}>
             {navigationRoutes.map((route) => {
               const routePath = route.href.toString();
               const isActive =
-                routePath === '/'
-                  ? pathname === '/'
-                  : pathname.startsWith(routePath);
+                routePath === '/' ? pathname === '/' : pathname.startsWith(routePath);
 
               return (
                 <Link key={route.label} href={route.href} asChild>
@@ -53,9 +42,7 @@ export function AppShell({ children }: PropsWithChildren) {
                       style={[
                         styles.navigationLabel,
                         {
-                          color: isActive
-                            ? theme.textPrimary
-                            : theme.textSecondary,
+                          color: isActive ? theme.textPrimary : theme.textSecondary,
                         },
                       ]}
                     >
@@ -70,14 +57,9 @@ export function AppShell({ children }: PropsWithChildren) {
             accessibilityLabel={`Switch to ${mode === 'dark' ? 'light' : 'dark'} theme`}
             accessibilityRole="button"
             onPress={toggleTheme}
-            style={({ pressed }) => [
-              styles.themeButton,
-              pressed && styles.pressed,
-            ]}
+            style={({ pressed }) => [styles.themeButton, pressed && styles.pressed]}
           >
-            <Text
-              style={[styles.themeButtonText, { color: theme.textSecondary }]}
-            >
+            <Text style={[styles.themeButtonText, { color: theme.textSecondary }]}>
               {mode === 'dark' ? '☾  Dark mode' : '☀  Light mode'}
             </Text>
           </Pressable>

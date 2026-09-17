@@ -1,27 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import {
-  AlarmRepository,
-  SaveAlarmActionInput,
-} from '@/db/repositories/AlarmRepository';
+import { AlarmRepository, SaveAlarmActionInput } from '@/db/repositories/AlarmRepository';
 import { WizRepository } from '@/db/repositories/WizRepository';
+import { SettingsRepository } from '@/db/repositories/SettingsRepository';
+import { SpotifyRepository } from '@/db/repositories/SpotifyRepository';
 import { useDatabase } from '@/db/DatabaseContext';
 import { getNextOccurrence } from '@/domain/alarms/occurrences';
-import {
-  Alarm,
-  AlarmRunHistory,
-  AlarmScheduleType,
-} from '@/domain/alarms/types';
+import { Alarm, AlarmRunHistory, AlarmScheduleType } from '@/domain/alarms/types';
 import { WizScene } from '@/integrations/wiz/types';
+import { SpotifyAuthService } from '@/integrations/spotify/SpotifyAuthService';
+import { SpotifyDevice, SpotifyTrack } from '@/integrations/spotify/types';
+import { SecureStorage } from '@/security/SecureStorage';
 import { createAlarmEngine } from '@/services/createAlarmEngine';
+import { SpotifyService } from '@/services/SpotifyService';
 import { useTheme } from '@/theme/ThemeContext';
 
 const weekdays = [
@@ -42,32 +34,42 @@ export default function AlarmsScreen() {
   const repository = useMemo(() => new AlarmRepository(database), [database]);
   const engine = useMemo(() => createAlarmEngine(database), [database]);
   const wizRepository = useMemo(() => new WizRepository(database), [database]);
+  const spotifyService = useMemo(
+    () =>
+      new SpotifyService(
+        new SettingsRepository(database),
+        new SpotifyRepository(database),
+        new SpotifyAuthService(new SecureStorage()),
+      ),
+    [database],
+  );
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [history, setHistory] = useState<AlarmRunHistory[]>([]);
   const [scenes, setScenes] = useState<WizScene[]>([]);
+  const [spotifyTracks, setSpotifyTracks] = useState<SpotifyTrack[]>([]);
+  const [spotifyDevices, setSpotifyDevices] = useState<SpotifyDevice[]>([]);
+  const [trackSearch, setTrackSearch] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [scheduleType, setScheduleType] =
-    useState<AlarmScheduleType>('recurring');
+  const [scheduleType, setScheduleType] = useState<AlarmScheduleType>('recurring');
   const [startTime, setStartTime] = useState('07:30');
   const [endTime, setEndTime] = useState('08:00');
   const [oneTimeDate, setOneTimeDate] = useState(formatLocalDate(new Date()));
-  const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([
-    1, 2, 3, 4, 5,
-  ]);
+  const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [actions, setActions] = useState<ActionDraft[]>([]);
-  const [spotifyTrackId, setSpotifyTrackId] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    const [nextAlarms, nextHistory, nextScenes] = await Promise.all([
+    const [nextAlarms, nextHistory, nextScenes, nextTracks] = await Promise.all([
       repository.listAlarms(),
       repository.listHistory(),
       wizRepository.listScenes(),
+      spotifyService.getConfiguredTracks(),
     ]);
     setAlarms(nextAlarms);
     setHistory(nextHistory);
     setScenes(nextScenes);
-  }, [repository, wizRepository]);
+    setSpotifyTracks(nextTracks);
+  }, [repository, spotifyService, wizRepository]);
 
   useEffect(() => {
     let isMounted = true;
@@ -75,16 +77,20 @@ export default function AlarmsScreen() {
       repository.listAlarms(),
       repository.listHistory(),
       wizRepository.listScenes(),
-    ]).then(([nextAlarms, nextHistory, nextScenes]) => {
+      spotifyService.getConfiguredTracks(),
+      spotifyService.refreshDevices().catch(() => []),
+    ]).then(([nextAlarms, nextHistory, nextScenes, nextTracks, nextDevices]) => {
       if (!isMounted) return;
       setAlarms(nextAlarms);
       setHistory(nextHistory);
       setScenes(nextScenes);
+      setSpotifyTracks(nextTracks);
+      setSpotifyDevices(nextDevices);
     });
     return () => {
       isMounted = false;
     };
-  }, [repository, wizRepository]);
+  }, [repository, spotifyService, wizRepository]);
 
   const resetEditor = () => {
     setEditingId(null);
@@ -94,7 +100,7 @@ export default function AlarmsScreen() {
     setOneTimeDate(formatLocalDate(new Date()));
     setSelectedWeekdays([1, 2, 3, 4, 5]);
     setActions([]);
-    setSpotifyTrackId('');
+    setTrackSearch('');
   };
 
   const editAlarm = (alarm: Alarm) => {
@@ -104,9 +110,7 @@ export default function AlarmsScreen() {
     setEndTime(alarm.endTimeLocal);
     setOneTimeDate(alarm.oneTimeDate ?? formatLocalDate(new Date()));
     setSelectedWeekdays(alarm.weekdays);
-    setActions(
-      alarm.actions.map((action) => ({ ...action, localId: action.id })),
-    );
+    setActions(alarm.actions.map((action) => ({ ...action, localId: action.id })));
   };
 
   const saveAlarm = async () => {
@@ -117,8 +121,7 @@ export default function AlarmsScreen() {
         isEnabled:
           editingId === null
             ? true
-            : (alarms.find((alarm) => alarm.id === editingId)?.isEnabled ??
-              true),
+            : (alarms.find((alarm) => alarm.id === editingId)?.isEnabled ?? true),
         scheduleType,
         startTimeLocal: startTime,
         endTimeLocal: endTime,
@@ -130,9 +133,7 @@ export default function AlarmsScreen() {
       await refresh();
       setFeedback('Alarm saved.');
     } catch (error: unknown) {
-      setFeedback(
-        error instanceof Error ? error.message : 'Unable to save alarm',
-      );
+      setFeedback(error instanceof Error ? error.message : 'Unable to save alarm');
     }
   };
 
@@ -149,12 +150,7 @@ export default function AlarmsScreen() {
     ]);
   };
 
-  const addSpotifyAction = () => {
-    const trackId = spotifyTrackId.trim();
-    if (trackId === '') {
-      setFeedback('Enter a Spotify track ID first.');
-      return;
-    }
+  const addSpotifyAction = (track: SpotifyTrack) => {
     setActions((current) => [
       ...current,
       {
@@ -164,14 +160,20 @@ export default function AlarmsScreen() {
         delayMs: 0,
         config: {
           type: 'spotify_play_track',
-          trackId,
-          trackUri: `spotify:track:${trackId}`,
+          trackId: track.id,
+          trackUri: track.uri,
           deviceId: null,
         },
       },
     ]);
-    setSpotifyTrackId('');
   };
+
+  const filteredSpotifyTracks = spotifyTracks.filter((track) => {
+    const query = trackSearch.trim().toLocaleLowerCase();
+    return (
+      query === '' || `${track.name} ${track.artists.join(' ')}`.toLocaleLowerCase().includes(query)
+    );
+  });
 
   const moveAction = (index: number, direction: -1 | 1) => {
     const target = index + direction;
@@ -184,10 +186,7 @@ export default function AlarmsScreen() {
   };
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.screen}
-      style={{ backgroundColor: theme.background }}
-    >
+    <ScrollView contentContainerStyle={styles.screen} style={{ backgroundColor: theme.background }}>
       <Text style={[styles.title, { color: theme.textPrimary }]}>Alarms</Text>
       <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
         Motion-triggered schedule windows
@@ -206,16 +205,8 @@ export default function AlarmsScreen() {
               ))}
             </View>
             <View style={styles.row}>
-              <Field
-                label="Start (HH:mm)"
-                value={startTime}
-                onChange={setStartTime}
-              />
-              <Field
-                label="End (HH:mm)"
-                value={endTime}
-                onChange={setEndTime}
-              />
+              <Field label="Start (HH:mm)" value={startTime} onChange={setStartTime} />
+              <Field label="End (HH:mm)" value={endTime} onChange={setEndTime} />
             </View>
             {scheduleType === 'recurring' ? (
               <View style={styles.wrap}>
@@ -235,24 +226,13 @@ export default function AlarmsScreen() {
                 ))}
               </View>
             ) : (
-              <Field
-                label="Date (YYYY-MM-DD)"
-                value={oneTimeDate}
-                onChange={setOneTimeDate}
-              />
+              <Field label="Date (YYYY-MM-DD)" value={oneTimeDate} onChange={setOneTimeDate} />
             )}
-            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>
-              Actions
-            </Text>
+            <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Actions</Text>
             {actions.map((action, index) => (
-              <View
-                key={action.localId}
-                style={[styles.actionRow, { borderColor: theme.border }]}
-              >
+              <View key={action.localId} style={[styles.actionRow, { borderColor: theme.border }]}>
                 <View style={styles.actionContent}>
-                  <Text style={{ color: theme.textPrimary }}>
-                    {describeAction(action, scenes)}
-                  </Text>
+                  <Text style={{ color: theme.textPrimary }}>{describeAction(action, scenes)}</Text>
                   <TextInput
                     accessibilityLabel="Action delay milliseconds"
                     keyboardType="number-pad"
@@ -271,6 +251,30 @@ export default function AlarmsScreen() {
                     ]}
                     value={String(action.delayMs)}
                   />
+                  {action.config.type === 'spotify_play_track' && (
+                    <View style={styles.wrap}>
+                      <Choice
+                        label="Default device"
+                        selected={action.config.deviceId === null}
+                        onPress={() => setSpotifyDeviceOverride(action.localId, null, setActions)}
+                      />
+                      {spotifyDevices
+                        .filter((device) => !device.isRestricted)
+                        .map((device) => (
+                          <Choice
+                            key={device.id}
+                            label={device.name}
+                            selected={
+                              action.config.type === 'spotify_play_track' &&
+                              action.config.deviceId === device.id
+                            }
+                            onPress={() =>
+                              setSpotifyDeviceOverride(action.localId, device.id, setActions)
+                            }
+                          />
+                        ))}
+                    </View>
+                  )}
                 </View>
                 <SmallButton label="↑" onPress={() => moveAction(index, -1)} />
                 <SmallButton label="↓" onPress={() => moveAction(index, 1)} />
@@ -293,53 +297,46 @@ export default function AlarmsScreen() {
                 />
               ))}
             </View>
-            <View style={styles.row}>
-              <Field
-                label="Spotify track ID (fake executor)"
-                value={spotifyTrackId}
-                onChange={setSpotifyTrackId}
-              />
-              <SmallButton label="Add track" onPress={addSpotifyAction} />
-            </View>
-            <View style={styles.row}>
-              <PrimaryButton
-                label="Save alarm"
-                onPress={() => void saveAlarm()}
-              />
-              {editingId !== null && (
-                <SmallButton label="Cancel" onPress={resetEditor} />
+            <Field
+              label="Search configured Spotify playlist"
+              value={trackSearch}
+              onChange={setTrackSearch}
+            />
+            <View style={styles.trackList}>
+              {filteredSpotifyTracks.slice(0, 20).map((track) => (
+                <SmallButton
+                  key={track.id}
+                  label={`+ ${track.name} · ${track.artists.join(', ')}`}
+                  onPress={() => addSpotifyAction(track)}
+                />
+              ))}
+              {spotifyTracks.length === 0 && (
+                <Text style={{ color: theme.textSecondary }}>
+                  Connect Spotify and load a playlist in Settings.
+                </Text>
               )}
             </View>
-            {feedback !== null && (
-              <Text style={{ color: theme.textSecondary }}>{feedback}</Text>
-            )}
+            <View style={styles.row}>
+              <PrimaryButton label="Save alarm" onPress={() => void saveAlarm()} />
+              {editingId !== null && <SmallButton label="Cancel" onPress={resetEditor} />}
+            </View>
+            {feedback !== null && <Text style={{ color: theme.textSecondary }}>{feedback}</Text>}
           </Panel>
         </View>
         <View style={styles.column}>
           <Panel title={`Saved alarms (${alarms.length})`}>
             {alarms.length === 0 && (
-              <Text style={{ color: theme.textSecondary }}>
-                No alarms configured.
-              </Text>
+              <Text style={{ color: theme.textSecondary }}>No alarms configured.</Text>
             )}
             {alarms.map((alarm) => {
               const next = getNextOccurrence(alarm, new Date());
               return (
-                <View
-                  key={alarm.id}
-                  style={[styles.card, { borderColor: theme.border }]}
-                >
-                  <Text
-                    style={[styles.cardTitle, { color: theme.textPrimary }]}
-                  >
+                <View key={alarm.id} style={[styles.card, { borderColor: theme.border }]}>
+                  <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
                     {alarm.startTimeLocal}–{alarm.endTimeLocal} ·{' '}
                     {alarm.scheduleType === 'recurring'
                       ? alarm.weekdays
-                          .map(
-                            (day) =>
-                              weekdays.find((item) => item.value === day)
-                                ?.label,
-                          )
+                          .map((day) => weekdays.find((item) => item.value === day)?.label)
                           .join(', ')
                       : alarm.oneTimeDate}
                   </Text>
@@ -355,15 +352,10 @@ export default function AlarmsScreen() {
                     <SmallButton
                       label={alarm.isEnabled ? 'Disable' : 'Enable'}
                       onPress={() =>
-                        void repository
-                          .setEnabled(alarm.id, !alarm.isEnabled)
-                          .then(refresh)
+                        void repository.setEnabled(alarm.id, !alarm.isEnabled).then(refresh)
                       }
                     />
-                    <SmallButton
-                      label="Edit"
-                      onPress={() => editAlarm(alarm)}
-                    />
+                    <SmallButton label="Edit" onPress={() => editAlarm(alarm)} />
                     <SmallButton
                       label="Run now"
                       onPress={() =>
@@ -375,9 +367,7 @@ export default function AlarmsScreen() {
                     />
                     <SmallButton
                       label="Delete"
-                      onPress={() =>
-                        void repository.deleteAlarm(alarm.id).then(refresh)
-                      }
+                      onPress={() => void repository.deleteAlarm(alarm.id).then(refresh)}
                     />
                   </View>
                 </View>
@@ -386,15 +376,10 @@ export default function AlarmsScreen() {
           </Panel>
           <Panel title="Recent history">
             {history.length === 0 && (
-              <Text style={{ color: theme.textSecondary }}>
-                No alarm runs yet.
-              </Text>
+              <Text style={{ color: theme.textSecondary }}>No alarm runs yet.</Text>
             )}
             {history.slice(0, 12).map((run) => (
-              <View
-                key={run.id}
-                style={[styles.historyRow, { borderColor: theme.border }]}
-              >
+              <View key={run.id} style={[styles.historyRow, { borderColor: theme.border }]}>
                 <Text style={{ color: theme.textPrimary }}>
                   {new Date(run.startedAt).toLocaleString()} · {run.runType}
                 </Text>
@@ -410,24 +395,11 @@ export default function AlarmsScreen() {
   );
 }
 
-function Panel({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   const { theme } = useTheme();
   return (
-    <View
-      style={[
-        styles.panel,
-        { backgroundColor: theme.panel, borderColor: theme.border },
-      ]}
-    >
-      <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>
-        {title}
-      </Text>
+    <View style={[styles.panel, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+      <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>{title}</Text>
       {children}
     </View>
   );
@@ -444,9 +416,7 @@ function Field({
   const { theme } = useTheme();
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: theme.textSecondary }]}>
-        {label}
-      </Text>
+      <Text style={[styles.label, { color: theme.textSecondary }]}>{label}</Text>
       <TextInput
         onChangeText={onChange}
         style={[
@@ -490,10 +460,7 @@ function Choice({
 function SmallButton({ label, onPress }: { label: string; onPress(): void }) {
   const { theme } = useTheme();
   return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.smallButton, { borderColor: theme.border }]}
-    >
+    <Pressable onPress={onPress} style={[styles.smallButton, { borderColor: theme.border }]}>
       <Text style={{ color: theme.textPrimary }}>{label}</Text>
     </Pressable>
   );
@@ -501,10 +468,7 @@ function SmallButton({ label, onPress }: { label: string; onPress(): void }) {
 function PrimaryButton({ label, onPress }: { label: string; onPress(): void }) {
   const { theme } = useTheme();
   return (
-    <Pressable
-      onPress={onPress}
-      style={[styles.primaryButton, { backgroundColor: theme.accent }]}
-    >
+    <Pressable onPress={onPress} style={[styles.primaryButton, { backgroundColor: theme.accent }]}>
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   );
@@ -515,6 +479,18 @@ function describeAction(action: ActionDraft, scenes: WizScene[]): string {
     return `WiZ scene: ${scenes.find((scene) => scene.id === sceneId)?.name ?? sceneId}`;
   }
   return `Spotify track: ${action.config.trackId}`;
+}
+function setSpotifyDeviceOverride(
+  localId: string,
+  deviceId: string | null,
+  setActions: React.Dispatch<React.SetStateAction<ActionDraft[]>>,
+) {
+  setActions((current) =>
+    current.map((item) => {
+      if (item.localId !== localId || item.config.type !== 'spotify_play_track') return item;
+      return { ...item, config: { ...item.config, deviceId } };
+    }),
+  );
 }
 function formatLocalDate(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -573,4 +549,11 @@ const styles = StyleSheet.create({
   card: { borderTopWidth: 1, gap: 7, paddingTop: 10 },
   cardTitle: { fontSize: 15, fontWeight: '700' },
   historyRow: { borderTopWidth: 1, gap: 3, paddingTop: 9 },
+  trackList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+    maxHeight: 160,
+    overflow: 'hidden',
+  },
 });

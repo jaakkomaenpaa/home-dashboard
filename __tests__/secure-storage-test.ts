@@ -26,18 +26,14 @@ describe('SecureStorage', () => {
 
     await expect(storage.isAvailable()).resolves.toBe(true);
     await storage.set('motion.shared_secret', 'test-secret');
-    await expect(storage.get('motion.shared_secret')).resolves.toBe(
-      'test-secret',
-    );
+    await expect(storage.get('motion.shared_secret')).resolves.toBe('test-secret');
     await storage.delete('motion.shared_secret');
     await expect(storage.get('motion.shared_secret')).resolves.toBeNull();
   });
 
   test('rejects empty secret values', async () => {
     const storage = new SecureStorage(new MemorySecureStorageDriver());
-    await expect(storage.set('spotify.access_token', '')).rejects.toThrow(
-      'must not be empty',
-    );
+    await expect(storage.set('spotify.access_token', '')).rejects.toThrow('must not be empty');
   });
 
   test('clears every defined secret key', async () => {

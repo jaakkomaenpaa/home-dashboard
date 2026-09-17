@@ -20,9 +20,7 @@ export interface SecureStorageDriver {
 }
 
 export class SecureStorage {
-  public constructor(
-    private readonly driver: SecureStorageDriver = SecureStore,
-  ) {}
+  public constructor(private readonly driver: SecureStorageDriver = SecureStore) {}
 
   public async isAvailable(): Promise<boolean> {
     return this.driver.isAvailableAsync();

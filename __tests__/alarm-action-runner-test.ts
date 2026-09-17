@@ -39,10 +39,7 @@ describe('AlarmActionRunner', () => {
         },
       ],
     });
-    const run = await repository.createManualRun(
-      alarm.id,
-      '2026-09-15T07:00:00.000Z',
-    );
+    const run = await repository.createManualRun(alarm.id, '2026-09-15T07:00:00.000Z');
     const calls = new Map<string, number>();
     const executor: AlarmActionExecutor = {
       execute: jest.fn(async (action): Promise<AlarmActionExecutionResult> => {
@@ -67,13 +64,9 @@ describe('AlarmActionRunner', () => {
       },
     );
     expect(await runner.executeRun(alarm, run)).toBe('success');
-    expect(sleeps).toEqual(
-      expect.arrayContaining([30_000, 2_000, 5_000, 2_000, 5_000]),
-    );
+    expect(sleeps).toEqual(expect.arrayContaining([30_000, 2_000, 5_000, 2_000, 5_000]));
     const history = await repository.listHistory();
-    expect(history[0]?.actionRuns.map((item) => item.attemptCount)).toEqual([
-      3, 3,
-    ]);
+    expect(history[0]?.actionRuns.map((item) => item.attemptCount)).toEqual([3, 3]);
     database.close();
   });
 
@@ -108,10 +101,7 @@ describe('AlarmActionRunner', () => {
         },
       ],
     });
-    const run = await repository.createManualRun(
-      alarm.id,
-      new Date().toISOString(),
-    );
+    const run = await repository.createManualRun(alarm.id, new Date().toISOString());
     const executor: AlarmActionExecutor = {
       execute: jest.fn(async (action): Promise<AlarmActionExecutionResult> =>
         action.type === 'wiz_activate_scene'
@@ -131,9 +121,7 @@ describe('AlarmActionRunner', () => {
     );
     expect(await runner.executeRun(alarm, run)).toBe('partial_failure');
     const history = await repository.listHistory();
-    expect(history[0]?.actionRuns.map((item) => item.attemptCount)).toEqual([
-      1, 1,
-    ]);
+    expect(history[0]?.actionRuns.map((item) => item.attemptCount)).toEqual([1, 1]);
     database.close();
   });
 
@@ -157,10 +145,7 @@ describe('AlarmActionRunner', () => {
         },
       ],
     });
-    const run = await repository.createManualRun(
-      alarm.id,
-      new Date().toISOString(),
-    );
+    const run = await repository.createManualRun(alarm.id, new Date().toISOString());
     const executor: AlarmActionExecutor = {
       execute: async () => ({ isSuccess: true }),
     };

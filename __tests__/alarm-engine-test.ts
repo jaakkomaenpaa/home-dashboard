@@ -1,7 +1,4 @@
-import {
-  AlarmRepository,
-  SaveAlarmInput,
-} from '@/db/repositories/AlarmRepository';
+import { AlarmRepository, SaveAlarmInput } from '@/db/repositories/AlarmRepository';
 import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepository';
 import { migrateDatabase } from '@/db/migrations';
 import {
@@ -38,19 +35,16 @@ function input(overrides: Partial<SaveAlarmInput> = {}): SaveAlarmInput {
   };
 }
 
-async function harness() {
+async function harness(executor: AlarmActionExecutor = successfulExecutor) {
   const database = new TestDatabaseConnection();
   await migrateDatabase(database);
-  const repository = new AlarmRepository(
-    database,
-    () => new Date('2026-01-01T00:00:00.000Z'),
-  );
+  const repository = new AlarmRepository(database, () => new Date('2026-01-01T00:00:00.000Z'));
   const diagnostics = new DiagnosticEventRepository(database);
   const runner = new AlarmActionRunner(
     repository,
     {
-      spotify_play_track: successfulExecutor,
-      wiz_activate_scene: successfulExecutor,
+      spotify_play_track: executor,
+      wiz_activate_scene: executor,
     },
     async () => undefined,
   );
@@ -62,6 +56,33 @@ async function harness() {
 }
 
 describe('AlarmEngine', () => {
+  it('keeps an occurrence consumed when its playback action fails', async () => {
+    const failingExecutor: AlarmActionExecutor = {
+      execute: jest.fn(async () => ({
+        isSuccess: false,
+        errorCode: 'not_found',
+        errorMessage: 'Spotify device is unavailable',
+        isRetryable: false,
+      })),
+    };
+    const { database, repository, engine } = await harness(failingExecutor);
+    await repository.saveAlarm(input());
+    const event = {
+      device: 'esp32',
+      receivedAt: new Date(2026, 8, 14, 7, 30).toISOString(),
+    };
+    expect(await engine.handleMotion(event)).toMatchObject({
+      didTrigger: true,
+      status: 'failed',
+    });
+    expect((await engine.handleMotion(event)).didTrigger).toBe(false);
+    expect((await repository.listHistory())[0]?.actionRuns[0]).toMatchObject({
+      attemptCount: 1,
+      errorCode: 'not_found',
+    });
+    database.close();
+  });
+
   it('consumes an occurrence persistently and does not re-fire it', async () => {
     const { database, repository, engine } = await harness();
     await repository.saveAlarm(input());
@@ -90,12 +111,8 @@ describe('AlarmEngine', () => {
 
   it('selects only the earliest overlapping occurrence', async () => {
     const { database, repository, engine } = await harness();
-    const later = await repository.saveAlarm(
-      input({ startTimeLocal: '07:30' }),
-    );
-    const earlier = await repository.saveAlarm(
-      input({ startTimeLocal: '07:00' }),
-    );
+    const later = await repository.saveAlarm(input({ startTimeLocal: '07:30' }));
+    const earlier = await repository.saveAlarm(input({ startTimeLocal: '07:00' }));
     const result = await engine.handleMotion({
       device: 'esp32',
       receivedAt: new Date(2026, 8, 14, 7, 45).toISOString(),
@@ -154,10 +171,7 @@ describe('AlarmEngine', () => {
     };
     expect((await engine.handleMotion(event)).didTrigger).toBe(true);
     const history = await repository.listHistory();
-    expect(history.map((run) => run.runType).sort()).toEqual([
-      'manual',
-      'scheduled',
-    ]);
+    expect(history.map((run) => run.runType).sort()).toEqual(['manual', 'scheduled']);
     database.close();
   });
 });

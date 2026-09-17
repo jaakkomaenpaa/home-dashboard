@@ -4,30 +4,18 @@ import { useTheme } from '@/theme/ThemeContext';
 
 type PhasePlaceholderProps = { title: string; description: string };
 
-export function PhasePlaceholder({
-  title,
-  description,
-}: PhasePlaceholderProps) {
+export function PhasePlaceholder({ title, description }: PhasePlaceholderProps) {
   const { theme } = useTheme();
 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
-      <Text style={[styles.description, { color: theme.textSecondary }]}>
-        {description}
-      </Text>
-      <View
-        style={[
-          styles.panel,
-          { backgroundColor: theme.panel, borderColor: theme.border },
-        ]}
-      >
-        <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>
-          Phase 0 shell
-        </Text>
+      <Text style={[styles.description, { color: theme.textSecondary }]}>{description}</Text>
+      <View style={[styles.panel, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+        <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>Phase 0 shell</Text>
         <Text style={[styles.panelBody, { color: theme.textSecondary }]}>
-          This route is ready for its feature phase. Product behavior has not
-          been mocked or implemented ahead of schedule.
+          This route is ready for its feature phase. Product behavior has not been mocked or
+          implemented ahead of schedule.
         </Text>
       </View>
     </View>

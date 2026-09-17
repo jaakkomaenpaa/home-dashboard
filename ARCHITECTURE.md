@@ -285,6 +285,19 @@ Requirements:
 
 Because Spotify API requirements change, implementation must verify current official Spotify authorization, scopes, PKCE/redirect URI, playback eligibility, and device behavior.
 
+The Phase 6 implementation uses Authorization Code with PKCE through
+`expo-auth-session`. Public build defaults for client ID, redirect URI, and
+playlist ID use Expo's statically inlined `EXPO_PUBLIC_*` environment variables;
+they must never contain a client secret. Dynamic Expo app configuration derives
+the registered Android custom scheme from the same redirect URI. Client ID and
+playlist values saved through Settings override their build defaults.
+Access and refresh credentials plus expiry metadata live only in Android secure
+storage. Non-secret client ID, playlist ID, and selected device ID/name live in
+SQLite. Playlist items are normalized at the integration boundary and
+atomically replace the SQLite track cache. Current Development Mode limits
+playlist access to owned or collaborative playlists, while playback requires
+an eligible Premium account; these constraints surface as typed errors.
+
 ## 10. Weather
 
 Provider is intentionally abstract.

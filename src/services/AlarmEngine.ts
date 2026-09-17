@@ -29,8 +29,7 @@ export class AlarmEngine {
 
   public async handleMotion(event: MotionEvent): Promise<MotionAlarmResult> {
     const instant = new Date(event.receivedAt);
-    if (Number.isNaN(instant.getTime()))
-      throw new Error('Motion event timestamp is invalid');
+    if (Number.isNaN(instant.getTime())) throw new Error('Motion event timestamp is invalid');
     const alarms = await this.repository.listEnabledAlarms();
     await this.disableExpiredOneTimeAlarms(alarms, instant);
     const candidates: { alarm: Alarm; occurrence: AlarmOccurrence }[] = [];
@@ -83,17 +82,11 @@ export class AlarmEngine {
     return this.actionRunner.executeRun(alarm, run);
   }
 
-  public getNextOccurrence(
-    alarm: Alarm,
-    after = new Date(),
-  ): AlarmOccurrence | null {
+  public getNextOccurrence(alarm: Alarm, after = new Date()): AlarmOccurrence | null {
     return getNextOccurrence(alarm, after);
   }
 
-  private async disableExpiredOneTimeAlarms(
-    alarms: Alarm[],
-    instant: Date,
-  ): Promise<void> {
+  private async disableExpiredOneTimeAlarms(alarms: Alarm[], instant: Date): Promise<void> {
     await Promise.all(
       alarms
         .filter((alarm) => isExpiredOneTimeAlarm(alarm, instant))

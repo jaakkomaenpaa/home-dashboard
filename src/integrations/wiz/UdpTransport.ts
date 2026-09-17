@@ -1,6 +1,4 @@
-import ExpoUdp, {
-  UdpResponse,
-} from '../../../modules/expo-udp/src/ExpoUdpModule';
+import ExpoUdp, { UdpResponse } from '../../../modules/expo-udp/src/ExpoUdpModule';
 
 export interface UdpTransport {
   sendUdp(

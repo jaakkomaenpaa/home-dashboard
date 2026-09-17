@@ -27,7 +27,25 @@ Start here:
 
 ## Development status
 
-Phases 0–5 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, and real WiZ alarm-scene execution. Alarm windows support recurring, one-time, and overnight schedules; deterministic overlap selection; atomic persisted consumption; manual runs; independent delayed action retries; and run history. Spotify alarm actions remain fake until the Spotify phase.
+Phases 0–6 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, real WiZ alarm-scene execution, and Spotify alarm playback. Alarm windows support recurring, one-time, and overnight schedules; deterministic overlap selection; atomic persisted consumption; manual runs; independent delayed action retries; and run history.
+
+For Spotify, copy `.env.example` to `.env` and configure the public client ID,
+redirect URI, and default playlist ID:
+
+```dotenv
+EXPO_PUBLIC_SPOTIFY_CLIENT_ID=your_client_id
+EXPO_PUBLIC_SPOTIFY_REDIRECT_URI=home-hub://spotify-callback
+EXPO_PUBLIC_SPOTIFY_DEFAULT_PLAYLIST_ID=your_playlist_id
+```
+
+Register the redirect URI exactly in the Spotify developer dashboard. A client
+ID or playlist entered in Settings overrides its environment default. Changing
+the redirect URI scheme requires regenerating/rebuilding the Android app with
+`npm run android`; changing only runtime values requires a full app reload. All
+`EXPO_PUBLIC_*` values are embedded and readable in the app, so never add a
+Spotify client secret. Connect a Premium account, validate/load a playlist
+owned by that account (or one where it is a collaborator), refresh Spotify
+Connect devices, and select the default alarm device.
 
 ## Development
 

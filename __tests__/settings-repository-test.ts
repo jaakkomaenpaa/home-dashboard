@@ -10,10 +10,7 @@ describe('SettingsRepository', () => {
   beforeEach(async () => {
     database = new TestDatabaseConnection();
     await migrateDatabase(database);
-    repository = new SettingsRepository(
-      database,
-      () => new Date('2026-09-15T08:00:00.000Z'),
-    );
+    repository = new SettingsRepository(database, () => new Date('2026-09-15T08:00:00.000Z'));
   });
 
   afterEach(() => database.close());

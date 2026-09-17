@@ -1,8 +1,5 @@
 import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepository';
-import {
-  SaveWizDeviceInput,
-  WizRepository,
-} from '@/db/repositories/WizRepository';
+import { SaveWizDeviceInput, WizRepository } from '@/db/repositories/WizRepository';
 import { WizClient } from '@/integrations/wiz/WizClient';
 import {
   WizDevice,
@@ -53,14 +50,9 @@ export class WizService {
       port: 38_899,
     });
     await this.repository.saveDevice(input);
-    await this.repository.updateDeviceState(
-      input.id,
-      state,
-      this.getCurrentDate().toISOString(),
-    );
+    await this.repository.updateDeviceState(input.id, state, this.getCurrentDate().toISOString());
     const device = await this.repository.getDevice(input.id);
-    if (device === null)
-      throw new Error('Saved WiZ bulb could not be reloaded');
+    if (device === null) throw new Error('Saved WiZ bulb could not be reloaded');
     return device;
   }
 
@@ -84,21 +76,13 @@ export class WizService {
       port: device.port,
       isEnabled: device.isEnabled,
     });
-    await this.repository.updateDeviceState(
-      device.id,
-      state,
-      this.getCurrentDate().toISOString(),
-    );
+    await this.repository.updateDeviceState(device.id, state, this.getCurrentDate().toISOString());
     const updatedDevice = await this.repository.getDevice(device.id);
-    if (updatedDevice === null)
-      throw new Error('Updated WiZ bulb could not be reloaded');
+    if (updatedDevice === null) throw new Error('Updated WiZ bulb could not be reloaded');
     return updatedDevice;
   }
 
-  public async testConnection(
-    ipAddress: string,
-    port = 38_899,
-  ): Promise<WizDeviceState> {
+  public async testConnection(ipAddress: string, port = 38_899): Promise<WizDeviceState> {
     validateHost(ipAddress.trim());
     return this.client.getState({ ipAddress: ipAddress.trim(), port });
   }
@@ -125,9 +109,7 @@ export class WizService {
     }
   }
 
-  public async refreshAllDevices(
-    devices: WizDevice[],
-  ): Promise<DeviceCommandResult[]> {
+  public async refreshAllDevices(devices: WizDevice[]): Promise<DeviceCommandResult[]> {
     return Promise.all(
       devices
         .filter((device) => device.isEnabled)
@@ -146,10 +128,7 @@ export class WizService {
     );
   }
 
-  public async setDeviceState(
-    device: WizDevice,
-    update: WizStateUpdate,
-  ): Promise<WizDeviceState> {
+  public async setDeviceState(device: WizDevice, update: WizStateUpdate): Promise<WizDeviceState> {
     try {
       await this.client.setState(device, update);
       return await this.refreshDevice(device);
@@ -166,10 +145,7 @@ export class WizService {
     }
   }
 
-  public async setGroupState(
-    group: WizGroup,
-    update: WizStateUpdate,
-  ): Promise<GroupCommandResult> {
+  public async setGroupState(group: WizGroup, update: WizStateUpdate): Promise<GroupCommandResult> {
     const results = await this.setDevicesState(group.deviceIds, update);
     return {
       groupId: group.id,
@@ -183,17 +159,11 @@ export class WizService {
     const updates = new Map<string, WizStateUpdate>();
 
     // Expand groups first. Explicit device targets then override their group-derived state.
-    for (const target of scene.targets.filter(
-      (item) => item.targetType === 'group',
-    )) {
+    for (const target of scene.targets.filter((item) => item.targetType === 'group')) {
       const group = groups.find((item) => item.id === target.targetId);
-      group?.deviceIds.forEach((deviceId) =>
-        updates.set(deviceId, target.state),
-      );
+      group?.deviceIds.forEach((deviceId) => updates.set(deviceId, target.state));
     }
-    for (const target of scene.targets.filter(
-      (item) => item.targetType === 'device',
-    )) {
+    for (const target of scene.targets.filter((item) => item.targetType === 'device')) {
       updates.set(target.targetId, target.state);
     }
     if (scene.kind === 'native_wiz' && scene.nativeSceneId !== null) {
@@ -203,9 +173,7 @@ export class WizService {
     }
 
     const results = await Promise.all(
-      [...updates].map(([deviceId, update]) =>
-        this.setOneDevice(deviceId, update),
-      ),
+      [...updates].map(([deviceId, update]) => this.setOneDevice(deviceId, update)),
     );
     return {
       sceneId: scene.id,
@@ -219,9 +187,7 @@ export class WizService {
     update: WizStateUpdate,
   ): Promise<DeviceCommandResult[]> {
     return Promise.all(
-      [...new Set(deviceIds)].map((deviceId) =>
-        this.setOneDevice(deviceId, update),
-      ),
+      [...new Set(deviceIds)].map((deviceId) => this.setOneDevice(deviceId, update)),
     );
   }
 
@@ -250,11 +216,7 @@ export class WizService {
 }
 
 function validateHost(host: string): void {
-  if (
-    host.length === 0 ||
-    host.length > 253 ||
-    !/^[a-zA-Z0-9.-]+$/.test(host)
-  ) {
+  if (host.length === 0 || host.length > 253 || !/^[a-zA-Z0-9.-]+$/.test(host)) {
     throw new Error('Enter a valid IPv4 address or hostname');
   }
 }
