@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { BackupSettings } from '@/features/settings/BackupSettings';
 import { DiagnosticsSettings } from '@/features/settings/DiagnosticsSettings';
 import { MotionSettings } from '@/features/settings/MotionSettings';
 import { SettingsPanel } from '@/features/settings/SettingsPanel';
@@ -143,16 +144,7 @@ function CategoryContent({ category }: { category: CategoryId }) {
     );
   }
   if (category === 'motion') return <MotionSettings />;
-  if (category === 'backup') {
-    return (
-      <SettingsPanel title="Backup" description="Configuration export and restore">
-        <Text style={{ color: theme.textSecondary }}>
-          Versioned backup export, validation, import, and optional encrypted secret backup are
-          implemented in Phase 12.
-        </Text>
-      </SettingsPanel>
-    );
-  }
+  if (category === 'backup') return <BackupSettings />;
   if (category === 'diagnostics') return <DiagnosticsSettings />;
   return (
     <SettingsPanel title="About Home Hub">

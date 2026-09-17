@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–11 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, Open-Meteo weather, Digitransit/Nysse departures, the complete Overview dashboard, and grouped Settings with system health checks and sanitized diagnostic logs. The Overview combines a seconds clock and date, compact weather, merged realtime departures, favorite light-group controls, and upcoming alarms in one no-scroll tablet viewport.
+Phases 0–12 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, Open-Meteo weather, Digitransit/Nysse departures, the complete Overview dashboard, grouped Settings with diagnostics, and versioned standard backup/restore. Standard backups contain configuration only; credentials remain in Android secure storage and are never exported in plaintext.
 
 For Spotify, copy `.env.example` to `.env` and configure the public client ID,
 redirect URI, and default playlist ID:

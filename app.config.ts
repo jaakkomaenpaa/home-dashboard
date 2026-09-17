@@ -6,6 +6,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: config.name ?? 'Home Hub',
   slug: config.slug ?? 'home-hub',
+  plugins: [...(config.plugins ?? []), 'expo-sharing'],
   scheme: getScheme(process.env.EXPO_PUBLIC_SPOTIFY_REDIRECT_URI ?? DEFAULT_SPOTIFY_REDIRECT_URI),
 });
 
