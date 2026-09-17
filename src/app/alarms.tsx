@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AlarmRepository, SaveAlarmActionInput } from '@/db/repositories/AlarmRepository';
 import { WizRepository } from '@/db/repositories/WizRepository';
 import { SettingsRepository } from '@/db/repositories/SettingsRepository';
 import { SpotifyRepository } from '@/db/repositories/SpotifyRepository';
 import { useDatabase } from '@/db/DatabaseContext';
-import { getNextOccurrence } from '@/domain/alarms/occurrences';
 import { Alarm, AlarmRunHistory, AlarmScheduleType } from '@/domain/alarms/types';
+import {
+  formatActionDelay,
+  getAlarmActionLabel,
+  getAlarmScheduleLabel,
+  getRunWindowLabel,
+  getUpcomingAlarms,
+} from '@/features/alarms/presentation';
 import { WizScene } from '@/integrations/wiz/types';
 import { SpotifyAuthService } from '@/integrations/spotify/SpotifyAuthService';
 import { SpotifyDevice, SpotifyTrack } from '@/integrations/spotify/types';
@@ -15,6 +21,7 @@ import { SecureStorage } from '@/security/SecureStorage';
 import { createAlarmEngine } from '@/services/createAlarmEngine';
 import { SpotifyService } from '@/services/SpotifyService';
 import { useTheme } from '@/theme/ThemeContext';
+import { ThemeTokens } from '@/theme/tokens';
 
 const weekdays = [
   { value: 1, label: 'Mon' },
@@ -174,6 +181,7 @@ export default function AlarmsScreen() {
       query === '' || `${track.name} ${track.artists.join(' ')}`.toLocaleLowerCase().includes(query)
     );
   });
+  const upcomingAlarms = getUpcomingAlarms(alarms, new Date());
 
   const moveAction = (index: number, direction: -1 | 1) => {
     const target = index + direction;
@@ -183,6 +191,32 @@ export default function AlarmsScreen() {
       [copy[index], copy[target]] = [copy[target]!, copy[index]!];
       return copy;
     });
+  };
+
+  const runAlarmNow = async (alarm: Alarm) => {
+    setFeedback('Running alarm actions…');
+    try {
+      const status = await engine.runNow(alarm);
+      setFeedback(`Manual run finished: ${status.replace('_', ' ')}.`);
+      await refresh();
+    } catch (error: unknown) {
+      setFeedback(error instanceof Error ? error.message : 'Unable to run alarm');
+    }
+  };
+
+  const confirmDeleteAlarm = (alarm: Alarm) => {
+    Alert.alert(
+      'Delete alarm?',
+      `${alarm.startTimeLocal}–${alarm.endTimeLocal} and its run history will be removed.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => void repository.deleteAlarm(alarm.id).then(refresh),
+        },
+      ],
+    );
   };
 
   return (
@@ -229,28 +263,61 @@ export default function AlarmsScreen() {
               <Field label="Date (YYYY-MM-DD)" value={oneTimeDate} onChange={setOneTimeDate} />
             )}
             <Text style={[styles.sectionTitle, { color: theme.textPrimary }]}>Actions</Text>
+            {actions.length === 0 && (
+              <Text style={{ color: theme.textSecondary }}>
+                Add at least one WiZ scene or Spotify track.
+              </Text>
+            )}
             {actions.map((action, index) => (
               <View key={action.localId} style={[styles.actionRow, { borderColor: theme.border }]}>
                 <View style={styles.actionContent}>
-                  <Text style={{ color: theme.textPrimary }}>{describeAction(action, scenes)}</Text>
-                  <TextInput
-                    accessibilityLabel="Action delay milliseconds"
-                    keyboardType="number-pad"
-                    onChangeText={(value) =>
-                      setActions((current) =>
-                        current.map((item) =>
-                          item.localId === action.localId
-                            ? { ...item, delayMs: Number(value) || 0 }
-                            : item,
-                        ),
-                      )
-                    }
-                    style={[
-                      styles.delayInput,
-                      { color: theme.textPrimary, borderColor: theme.border },
-                    ]}
-                    value={String(action.delayMs)}
-                  />
+                  <Text style={[styles.actionTitle, { color: theme.textPrimary }]}>
+                    {getAlarmActionLabel(action, scenes, spotifyTracks)}
+                  </Text>
+                  <View style={styles.actionSettingsRow}>
+                    <Choice
+                      label={action.isEnabled ? 'Enabled' : 'Disabled'}
+                      selected={action.isEnabled}
+                      onPress={() =>
+                        setActions((current) =>
+                          current.map((item) =>
+                            item.localId === action.localId
+                              ? { ...item, isEnabled: !item.isEnabled }
+                              : item,
+                          ),
+                        )
+                      }
+                    />
+                    <View style={styles.delayField}>
+                      <Text style={[styles.label, { color: theme.textSecondary }]}>
+                        Delay (seconds)
+                      </Text>
+                      <TextInput
+                        accessibilityLabel="Action delay seconds"
+                        keyboardType="number-pad"
+                        onChangeText={(value) =>
+                          setActions((current) =>
+                            current.map((item) =>
+                              item.localId === action.localId
+                                ? {
+                                    ...item,
+                                    delayMs: Math.max(0, Math.round(Number(value) * 1000)) || 0,
+                                  }
+                                : item,
+                            ),
+                          )
+                        }
+                        style={[
+                          styles.delayInput,
+                          { color: theme.textPrimary, borderColor: theme.border },
+                        ]}
+                        value={String(action.delayMs / 1000)}
+                      />
+                    </View>
+                    <Text style={[styles.delaySummary, { color: theme.textSecondary }]}>
+                      {formatActionDelay(action.delayMs)}
+                    </Text>
+                  </View>
                   {action.config.type === 'spotify_play_track' && (
                     <View style={styles.wrap}>
                       <Choice
@@ -276,8 +343,18 @@ export default function AlarmsScreen() {
                     </View>
                   )}
                 </View>
-                <SmallButton label="↑" onPress={() => moveAction(index, -1)} />
-                <SmallButton label="↓" onPress={() => moveAction(index, 1)} />
+                <SmallButton
+                  accessibilityLabel="Move action earlier"
+                  disabled={index === 0}
+                  label="↑"
+                  onPress={() => moveAction(index, -1)}
+                />
+                <SmallButton
+                  accessibilityLabel="Move action later"
+                  disabled={index === actions.length - 1}
+                  label="↓"
+                  onPress={() => moveAction(index, 1)}
+                />
                 <SmallButton
                   label="Remove"
                   onPress={() =>
@@ -288,6 +365,7 @@ export default function AlarmsScreen() {
                 />
               </View>
             ))}
+            <Text style={[styles.pickerLabel, { color: theme.textSecondary }]}>Add WiZ scene</Text>
             <View style={styles.wrap}>
               {scenes.map((scene) => (
                 <SmallButton
@@ -329,24 +407,28 @@ export default function AlarmsScreen() {
               <Text style={{ color: theme.textSecondary }}>No alarms configured.</Text>
             )}
             {alarms.map((alarm) => {
-              const next = getNextOccurrence(alarm, new Date());
+              const upcoming = upcomingAlarms.find((item) => item.alarm.id === alarm.id);
               return (
-                <View key={alarm.id} style={[styles.card, { borderColor: theme.border }]}>
+                <View
+                  key={alarm.id}
+                  style={[
+                    styles.card,
+                    {
+                      borderColor: editingId === alarm.id ? theme.accent : theme.border,
+                      backgroundColor: editingId === alarm.id ? theme.accentMuted : theme.panel,
+                    },
+                  ]}
+                >
                   <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
-                    {alarm.startTimeLocal}–{alarm.endTimeLocal} ·{' '}
-                    {alarm.scheduleType === 'recurring'
-                      ? alarm.weekdays
-                          .map((day) => weekdays.find((item) => item.value === day)?.label)
-                          .join(', ')
-                      : alarm.oneTimeDate}
+                    {alarm.startTimeLocal}–{alarm.endTimeLocal} · {getAlarmScheduleLabel(alarm)}
                   </Text>
                   <Text style={{ color: theme.textSecondary }}>
                     {alarm.isEnabled
-                      ? next === null
+                      ? upcoming === undefined
                         ? 'Enabled · no future occurrence'
-                        : `Next: ${next.start.toLocaleString()}`
+                        : `Next: ${upcoming.occurrence.start.toLocaleString()}`
                       : 'Disabled'}{' '}
-                    · {alarm.actions.length} actions
+                    · {alarm.actions.filter((action) => action.isEnabled).length} enabled actions
                   </Text>
                   <View style={styles.wrap}>
                     <SmallButton
@@ -356,23 +438,36 @@ export default function AlarmsScreen() {
                       }
                     />
                     <SmallButton label="Edit" onPress={() => editAlarm(alarm)} />
+                    <SmallButton label="Run now" onPress={() => void runAlarmNow(alarm)} />
                     <SmallButton
-                      label="Run now"
-                      onPress={() =>
-                        void engine.runNow(alarm).then(async (status) => {
-                          setFeedback(`Manual run: ${status}`);
-                          await refresh();
-                        })
-                      }
-                    />
-                    <SmallButton
+                      destructive
                       label="Delete"
-                      onPress={() => void repository.deleteAlarm(alarm.id).then(refresh)}
+                      onPress={() => confirmDeleteAlarm(alarm)}
                     />
                   </View>
                 </View>
               );
             })}
+          </Panel>
+          <Panel title="Upcoming occurrences">
+            {upcomingAlarms.length === 0 && (
+              <Text style={{ color: theme.textSecondary }}>No enabled upcoming alarms.</Text>
+            )}
+            {upcomingAlarms.slice(0, 6).map(({ alarm, occurrence }) => (
+              <View
+                key={occurrence.occurrenceKey}
+                style={[styles.upcomingRow, { borderColor: theme.border }]}
+              >
+                <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>
+                  {occurrence.start.toLocaleDateString()} · {alarm.startTimeLocal}–
+                  {alarm.endTimeLocal}
+                </Text>
+                <Text style={{ color: theme.textSecondary }}>
+                  {getAlarmScheduleLabel(alarm)} ·{' '}
+                  {alarm.actions.filter((action) => action.isEnabled).length} actions
+                </Text>
+              </View>
+            ))}
           </Panel>
           <Panel title="Recent history">
             {history.length === 0 && (
@@ -381,11 +476,19 @@ export default function AlarmsScreen() {
             {history.slice(0, 12).map((run) => (
               <View key={run.id} style={[styles.historyRow, { borderColor: theme.border }]}>
                 <Text style={{ color: theme.textPrimary }}>
-                  {new Date(run.startedAt).toLocaleString()} · {run.runType}
+                  {new Date(run.startedAt).toLocaleString()} · {getRunWindowLabel(run, alarms)} ·{' '}
+                  {run.runType}
                 </Text>
-                <Text style={{ color: theme.textSecondary }}>
-                  {run.overallStatus} · {run.actionRuns.length} actions
+                <Text style={{ color: getStatusColor(run.overallStatus, theme) }}>
+                  {run.overallStatus.replace('_', ' ')} · {run.actionRuns.length} actions
                 </Text>
+                {run.actionRuns.map((actionRun, index) => (
+                  <Text key={actionRun.id} style={{ color: theme.textSecondary }}>
+                    Action {index + 1}: {actionRun.status} · {actionRun.attemptCount}{' '}
+                    {actionRun.attemptCount === 1 ? 'attempt' : 'attempts'}
+                    {actionRun.errorMessage === null ? '' : ` · ${actionRun.errorMessage}`}
+                  </Text>
+                ))}
               </View>
             ))}
           </Panel>
@@ -444,6 +547,8 @@ function Choice({
   const { theme } = useTheme();
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
       onPress={onPress}
       style={[
         styles.choice,
@@ -457,28 +562,52 @@ function Choice({
     </Pressable>
   );
 }
-function SmallButton({ label, onPress }: { label: string; onPress(): void }) {
+function SmallButton({
+  label,
+  onPress,
+  accessibilityLabel,
+  destructive = false,
+  disabled = false,
+}: {
+  label: string;
+  onPress(): void;
+  accessibilityLabel?: string;
+  destructive?: boolean;
+  disabled?: boolean;
+}) {
   const { theme } = useTheme();
   return (
-    <Pressable onPress={onPress} style={[styles.smallButton, { borderColor: theme.border }]}>
-      <Text style={{ color: theme.textPrimary }}>{label}</Text>
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.smallButton,
+        { borderColor: destructive ? theme.error : theme.border },
+        disabled && styles.disabled,
+        pressed && styles.pressed,
+      ]}
+    >
+      <Text style={{ color: destructive ? theme.error : theme.textPrimary }}>{label}</Text>
     </Pressable>
   );
 }
 function PrimaryButton({ label, onPress }: { label: string; onPress(): void }) {
   const { theme } = useTheme();
   return (
-    <Pressable onPress={onPress} style={[styles.primaryButton, { backgroundColor: theme.accent }]}>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.primaryButton,
+        { backgroundColor: theme.accent },
+        pressed && styles.pressed,
+      ]}
+    >
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   );
-}
-function describeAction(action: ActionDraft, scenes: WizScene[]): string {
-  if (action.config.type === 'wiz_activate_scene') {
-    const sceneId = action.config.sceneId;
-    return `WiZ scene: ${scenes.find((scene) => scene.id === sceneId)?.name ?? sceneId}`;
-  }
-  return `Spotify track: ${action.config.trackId}`;
 }
 function setSpotifyDeviceOverride(
   localId: string,
@@ -495,6 +624,11 @@ function setSpotifyDeviceOverride(
 function formatLocalDate(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+function getStatusColor(status: AlarmRunHistory['overallStatus'], theme: ThemeTokens): string {
+  if (status === 'success') return theme.success;
+  if (status === 'partial_failure' || status === 'running') return theme.warning;
+  return theme.error;
 }
 
 const styles = StyleSheet.create({
@@ -519,7 +653,7 @@ const styles = StyleSheet.create({
   choice: {
     borderRadius: 7,
     borderWidth: 1,
-    minHeight: 42,
+    minHeight: 46,
     justifyContent: 'center',
     paddingHorizontal: 11,
   },
@@ -527,13 +661,13 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     borderWidth: 1,
     justifyContent: 'center',
-    minHeight: 42,
+    minHeight: 46,
     paddingHorizontal: 10,
   },
   primaryButton: {
     borderRadius: 7,
     justifyContent: 'center',
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: 18,
   },
   primaryText: { color: '#fff', fontWeight: '700' },
@@ -545,10 +679,18 @@ const styles = StyleSheet.create({
     paddingTop: 9,
   },
   actionContent: { flex: 1 },
-  delayInput: { borderBottomWidth: 1, marginTop: 4, minHeight: 36 },
-  card: { borderTopWidth: 1, gap: 7, paddingTop: 10 },
+  actionTitle: { fontSize: 14, fontWeight: '700' },
+  actionSettingsRow: { alignItems: 'flex-end', flexDirection: 'row', gap: 8, marginTop: 8 },
+  delayField: { width: 110 },
+  delayInput: { borderBottomWidth: 1, minHeight: 40, paddingHorizontal: 6 },
+  delaySummary: { flex: 1, fontSize: 12, paddingBottom: 12 },
+  pickerLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
+  card: { borderRadius: 7, borderWidth: 1, gap: 7, padding: 10 },
   cardTitle: { fontSize: 15, fontWeight: '700' },
   historyRow: { borderTopWidth: 1, gap: 3, paddingTop: 9 },
+  upcomingRow: { borderTopWidth: 1, gap: 3, paddingTop: 9 },
+  disabled: { opacity: 0.42 },
+  pressed: { opacity: 0.72 },
   trackList: {
     flexDirection: 'row',
     flexWrap: 'wrap',
