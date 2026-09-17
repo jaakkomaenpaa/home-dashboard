@@ -289,8 +289,8 @@ The Phase 6 implementation uses Authorization Code with PKCE through
 `expo-auth-session`. Public build defaults for client ID, redirect URI, and
 playlist ID use Expo's statically inlined `EXPO_PUBLIC_*` environment variables;
 they must never contain a client secret. Dynamic Expo app configuration derives
-the registered Android custom scheme from the same redirect URI. Client ID and
-playlist values saved through Settings override their build defaults.
+the registered Android custom scheme from the same redirect URI. Environment
+client ID and playlist values override values saved through Settings.
 Access and refresh credentials plus expiry metadata live only in Android secure
 storage. Non-secret client ID, playlist ID, and selected device ID/name live in
 SQLite. Playlist items are normalized at the integration boundary and
@@ -338,7 +338,21 @@ Radar is optional/provider-dependent.
 
 ## 11. Transit
 
-Prefer Digitransit/Nysse-compatible APIs.
+Phase 9 uses the Digitransit Routing v2 Waltti GraphQL endpoint because Tampere/Nysse is
+published through the Waltti feed. Production Digitransit APIs require registration and a
+subscription key. The key is entered on the tablet and stored as `transit.api_key` in Android
+SecureStore; it is never persisted in SQLite or logged.
+
+For development and dedicated-device provisioning, `EXPO_PUBLIC_DIGITRANSIT_API_KEY` may provide
+the preferred key. When present it takes precedence over a SecureStore value entered in the app. Expo public environment
+variables are compiled into the client bundle and are extractable, so this fallback has weaker
+confidentiality than the in-app SecureStore option. Neither source is logged or copied to SQLite.
+
+The integration uses GraphQL `stops(name:)` for stop search, filters results to the Tampere feed,
+and queries `stoptimesWithoutPatterns` for each selected stop. Digitransit represents stop times as
+a Unix service-day value plus seconds since local midnight; the adapter converts these to UTC ISO
+timestamps before data enters the domain layer. Realtime departure is preferred for ordering and
+display, with scheduled departure as the fallback.
 
 Required capabilities:
 
@@ -355,6 +369,11 @@ Required capabilities:
 - route/direction filtering.
 
 Overview merges configured-stop departures chronologically. Persist last successful normalized departures and timestamp.
+
+Selected stops and the configurable departure count are local SQLite configuration. The last
+successful normalized board is stored in `transit_cache`. A failed refresh retains that board and
+marks it stale. The active refresh cadence is 45 seconds. Service alerts are requested from the
+Tampere feed and displayed when present.
 
 Journey planning and map views are out of v1 scope unless they are essentially free from the chosen API/UI implementation.
 

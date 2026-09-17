@@ -4,7 +4,9 @@ import {
 } from '@/integrations/motion/MotionListenerService';
 import { MotionEvent } from '@/integrations/motion/types';
 
-function createHarness(options: { secret?: string | null } = {}) {
+function createHarness(
+  options: { secret?: string | null; environmentSecret?: string | null } = {},
+) {
   let eventListener: ((event: MotionEvent) => void) | null = null;
   const nativeListener: NativeMotionListener = {
     addListener: jest.fn((_name, listener) => {
@@ -45,6 +47,7 @@ function createHarness(options: { secret?: string | null } = {}) {
     diagnostics,
     domainHandler,
     healthChanged,
+    options.environmentSecret ?? null,
   );
   return {
     service,
@@ -78,6 +81,15 @@ describe('MotionListenerService', () => {
     });
     expect(harness.nativeListener.start).toHaveBeenCalledWith(8765, 'highly-private');
     expect(JSON.stringify(harness.diagnostics.add.mock.calls)).not.toContain('highly-private');
+  });
+
+  it('gives the environment secret priority over secure storage', async () => {
+    const harness = createHarness({
+      secret: 'stored-secret',
+      environmentSecret: 'environment-secret',
+    });
+    await harness.service.initialize();
+    expect(harness.nativeListener.start).toHaveBeenCalledWith(8765, 'environment-secret');
   });
 
   it('persists changes and restarts with a replaced secret', async () => {

@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–8 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, and Open-Meteo weather. Weather includes configurable location search, normalized current/hourly/daily forecasts, SQLite last-known-good caching, stale/error behavior, attribution, an Overview widget, and a detailed tablet page.
+Phases 0–9 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, Open-Meteo weather, and Digitransit/Nysse departures. Transit includes secure API-key setup, stop search and selection, merged realtime departures, filters, service notices, SQLite last-known-good caching, an Overview widget, and a detailed tablet page.
 
 For Spotify, copy `.env.example` to `.env` and configure the public client ID,
 redirect URI, and default playlist ID:
@@ -36,16 +36,26 @@ redirect URI, and default playlist ID:
 EXPO_PUBLIC_SPOTIFY_CLIENT_ID=your_client_id
 EXPO_PUBLIC_SPOTIFY_REDIRECT_URI=home-hub://spotify-callback
 EXPO_PUBLIC_SPOTIFY_DEFAULT_PLAYLIST_ID=your_playlist_id
+EXPO_PUBLIC_DIGITRANSIT_API_KEY=your_subscription_key
+EXPO_PUBLIC_MOTION_SHARED_SECRET=your_motion_shared_secret
 ```
 
-Register the redirect URI exactly in the Spotify developer dashboard. A client
-ID or playlist entered in Settings overrides its environment default. Changing
+Register the redirect URI exactly in the Spotify developer dashboard. An
+environment client ID or playlist ID overrides a value entered in Settings. Changing
 the redirect URI scheme requires regenerating/rebuilding the Android app with
 `npm run android`; changing only runtime values requires a full app reload. All
 `EXPO_PUBLIC_*` values are embedded and readable in the app, so never add a
 Spotify client secret. Connect a Premium account, validate/load a playlist
 owned by that account (or one where it is a collaborator), refresh Spotify
 Connect devices, and select the default alarm device.
+
+The Digitransit key and motion shared secret may instead be entered in the app
+and stored in Android SecureStore. When their environment variables are set,
+the environment values take priority over SecureStore. Like every
+`EXPO_PUBLIC_*` value, these `.env` credentials are embedded in the application
+bundle and can be extracted; omit them and use the in-app options when secure
+local storage is preferred. Changing an environment value requires a full app
+reload.
 
 ## Development
 

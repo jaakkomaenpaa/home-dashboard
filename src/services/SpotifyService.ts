@@ -17,10 +17,12 @@ export class SpotifyService {
     private readonly settings: SettingsRepository,
     private readonly tracks: SpotifyRepository,
     private readonly auth: SpotifyAuthService,
+    private readonly environmentClientId: string | null = SPOTIFY_CLIENT_ID,
+    private readonly environmentPlaylistId: string | null = SPOTIFY_DEFAULT_PLAYLIST_ID,
   ) {}
 
   public async connect(clientId: string): Promise<void> {
-    const normalizedClientId = clientId.trim();
+    const normalizedClientId = this.environmentClientId ?? clientId.trim();
     await this.auth.connect(normalizedClientId);
     await this.settings.set(spotifySettingKeys.clientId, normalizedClientId);
   }
@@ -34,17 +36,17 @@ export class SpotifyService {
   }
 
   public async getClientId(): Promise<string | null> {
-    return (await this.getStringSetting(spotifySettingKeys.clientId)) ?? SPOTIFY_CLIENT_ID;
+    return this.environmentClientId ?? (await this.getStringSetting(spotifySettingKeys.clientId));
   }
 
   public async getPlaylistId(): Promise<string | null> {
     return (
-      (await this.getStringSetting(spotifySettingKeys.playlistId)) ?? SPOTIFY_DEFAULT_PLAYLIST_ID
+      this.environmentPlaylistId ?? (await this.getStringSetting(spotifySettingKeys.playlistId))
     );
   }
 
   public async configurePlaylist(playlistId: string): Promise<SpotifyTrack[]> {
-    const normalizedPlaylistId = playlistId.trim();
+    const normalizedPlaylistId = this.environmentPlaylistId ?? playlistId.trim();
     const api = await this.createApiClient();
     const playlistTracks = await api.getPlaylistTracks(normalizedPlaylistId);
     await this.tracks.replacePlaylistTracks(

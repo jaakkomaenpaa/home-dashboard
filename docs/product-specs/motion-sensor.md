@@ -35,7 +35,9 @@ Use shared secret.
 Preferred request header:
 `X-Home-Hub-Key: <secret>`
 
-Store secret in secure storage.
+Store the secret in secure storage. `EXPO_PUBLIC_MOTION_SHARED_SECRET` may provision it for a
+dedicated build and takes precedence over secure storage when set. This public environment value is
+embedded in the client application and therefore has weaker confidentiality than SecureStore.
 
 ## Validation
 

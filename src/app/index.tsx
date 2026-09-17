@@ -1,6 +1,7 @@
 import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { WeatherOverviewWidget } from '@/features/weather/WeatherOverviewWidget';
+import { TransitOverviewWidget } from '@/features/transit/TransitOverviewWidget';
 import { useTheme } from '@/theme/ThemeContext';
 
 export default function OverviewScreen() {
@@ -10,6 +11,7 @@ export default function OverviewScreen() {
       <Text style={[styles.title, { color: theme.textPrimary }]}>Overview</Text>
       <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Your home at a glance</Text>
       <WeatherOverviewWidget />
+      <TransitOverviewWidget />
     </ScrollView>
   );
 }

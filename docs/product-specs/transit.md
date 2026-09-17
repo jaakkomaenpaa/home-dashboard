@@ -8,6 +8,14 @@ Show useful upcoming Nysse/Tampere departures from user-selected stops.
 
 Prefer Digitransit/Nysse-compatible public APIs. Verify current API/auth/GraphQL/GTFS-RT requirements from official documentation during implementation.
 
+Implemented provider: Digitransit Routing v2 Waltti GraphQL API. Digitransit requires a registered
+subscription key. Home Hub prompts for this key on the Transit page and stores it in platform secure
+storage. Selected stops, preferences, and normalized cached departures remain in SQLite.
+
+An optional `EXPO_PUBLIC_DIGITRANSIT_API_KEY` environment value can provision the key for a
+dedicated build. It is an embedded client value, not a secret. When configured, the environment
+key takes precedence over a key saved from the Transit page.
+
 ## Stop selection
 
 Settings/detail page should make stops easy to select:
@@ -68,6 +76,9 @@ Map and journey planner are not required for v1.
 Choose a cadence appropriate for live departures and provider limits, likely tens of seconds rather than minutes when the screen is active.
 
 Avoid excessive API traffic.
+
+The implemented active-screen cadence is 45 seconds. Each refresh combines all selected stops into
+one GraphQL request and falls back to the last successful normalized board on failure.
 
 ## Failure/stale behavior
 

@@ -2,6 +2,8 @@ import { DiagnosticEventRepository } from '@/db/repositories/DiagnosticEventRepo
 import { SettingsRepository } from '@/db/repositories/SettingsRepository';
 import { SecureStorage } from '@/security/SecureStorage';
 
+import { MOTION_SHARED_SECRET } from './config';
+
 import {
   DEFAULT_MOTION_HTTP_PORT,
   MotionEvent,
@@ -55,6 +57,7 @@ export class MotionListenerService {
     private readonly diagnosticRepository: MotionDiagnostics,
     private readonly handleDomainMotion: MotionDomainHandler,
     private readonly notifyHealthChanged: (health: MotionListenerHealth) => void,
+    private readonly environmentSharedSecret: string | null = MOTION_SHARED_SECRET,
   ) {}
 
   public async initialize(): Promise<MotionListenerHealth> {
@@ -64,7 +67,7 @@ export class MotionListenerService {
     );
 
     const port = await this.loadConfiguredPort();
-    const sharedSecret = await this.secureStorage.get('motion.shared_secret');
+    const sharedSecret = await this.getSharedSecret();
     if (sharedSecret === null) {
       return this.updateHealth({
         ...this.health,
@@ -86,7 +89,7 @@ export class MotionListenerService {
       await this.secureStorage.set('motion.shared_secret', newSharedSecret);
     }
 
-    const sharedSecret = await this.secureStorage.get('motion.shared_secret');
+    const sharedSecret = await this.getSharedSecret();
     if (sharedSecret === null) {
       throw new Error('Set a shared secret before starting the motion listener');
     }
@@ -180,6 +183,10 @@ export class MotionListenerService {
     } catch {
       return DEFAULT_MOTION_HTTP_PORT;
     }
+  }
+
+  private async getSharedSecret(): Promise<string | null> {
+    return this.environmentSharedSecret ?? (await this.secureStorage.get('motion.shared_secret'));
   }
 
   private validatePort(port: number): void {
