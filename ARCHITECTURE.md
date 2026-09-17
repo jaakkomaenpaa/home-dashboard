@@ -453,6 +453,21 @@ Required where feasible:
 
 True Android lock-task/device-owner kiosk mode may require device provisioning or native configuration outside ordinary Expo APIs. Implement the best reliable level available and document any manual tablet setup.
 
+### Implemented dedicated-tablet behavior
+
+Home Hub uses `expo-keep-awake` while the React tree is mounted and hides both Android system bars
+for immersive foreground operation. Landscape remains locked by native application configuration.
+The local `expo-dedicated-device` module reports default-Home, battery-optimization, and lock-task
+state and declares the main activity as an eligible Android Home activity with
+`lockTaskMode="if_whitelisted"`.
+
+Android 10 and later restrict ordinary background activity launches, so a `BOOT_COMPLETED` receiver
+cannot reliably restore this foreground UI. V1 therefore uses the supported dedicated-device
+alternative: the user selects Home Hub as the default Home app. Android then starts it after boot
+and returns to it when the Home task/process is recreated. Strong lock task remains conditional on
+external DPC/device-owner allowlisting; Home Hub does not claim device-administrator privileges.
+Manual provisioning and reversal steps are in `docs/DEDICATED_TABLET_SETUP.md`.
+
 Do not rely on background execution for core alarm behavior if Android would suspend it. The intended operating mode is app foreground + screen on continuously.
 
 ## 16. Security model

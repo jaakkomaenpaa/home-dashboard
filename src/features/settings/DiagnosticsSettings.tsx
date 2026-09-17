@@ -2,6 +2,9 @@ import Constants from 'expo-constants';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import ExpoDedicatedDevice, {
+  DedicatedDeviceStatus,
+} from '../../../modules/expo-dedicated-device/src/ExpoDedicatedDeviceModule';
 import { useDatabase } from '@/db/DatabaseContext';
 import {
   DiagnosticCategory,
@@ -38,6 +41,7 @@ export function DiagnosticsSettings() {
   const [events, setEvents] = useState<DiagnosticEvent[]>([]);
   const [category, setCategory] = useState<DiagnosticCategory | 'all'>('all');
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [dedicatedStatus, setDedicatedStatus] = useState<DedicatedDeviceStatus | null>(null);
 
   const refresh = useCallback(async () => {
     setIsRefreshing(true);
@@ -48,6 +52,7 @@ export function DiagnosticsSettings() {
       ]);
       setHealth(nextHealth);
       setEvents(nextEvents);
+      setDedicatedStatus(ExpoDedicatedDevice.getStatus());
     } finally {
       setIsRefreshing(false);
     }
@@ -116,6 +121,17 @@ export function DiagnosticsSettings() {
                 ? 'None'
                 : formatTimestamp(motion.health.lastMotion.receivedAt)
             }
+          />
+          <Health
+            label="Dedicated mode"
+            value={
+              dedicatedStatus?.isInLockTaskMode
+                ? 'Lock task active'
+                : dedicatedStatus?.isDefaultHome
+                  ? 'Default Home · boot ready'
+                  : 'Setup required'
+            }
+            warning={!dedicatedStatus?.isDefaultHome}
           />
         </View>
         <Pressable

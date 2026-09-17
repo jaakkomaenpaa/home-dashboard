@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BackupSettings } from '@/features/settings/BackupSettings';
+import { DedicatedTabletSettings } from '@/features/settings/DedicatedTabletSettings';
 import { DiagnosticsSettings } from '@/features/settings/DiagnosticsSettings';
 import { MotionSettings } from '@/features/settings/MotionSettings';
 import { SettingsPanel } from '@/features/settings/SettingsPanel';
@@ -88,17 +89,7 @@ function CategoryContent({ category }: { category: CategoryId }) {
   const { mode, theme, toggleTheme } = useTheme();
   const motion = useMotionListener();
   if (category === 'general') {
-    return (
-      <SettingsPanel title="General" description="Application and dedicated-tablet status">
-        <Info label="App version" value={Constants.expoConfig?.version ?? 'Unknown'} />
-        <Info label="Platform" value="Android tablet · landscape" />
-        <Info label="Clock" value="24-hour · seconds enabled" />
-        <Info label="Operating mode" value="Foreground application" />
-        <Text style={{ color: theme.textSecondary }}>
-          Keep-awake, kiosk mode, launch-on-boot, and process recovery are implemented in Phase 13.
-        </Text>
-      </SettingsPanel>
-    );
+    return <DedicatedTabletSettings />;
   }
   if (category === 'appearance') {
     return (
