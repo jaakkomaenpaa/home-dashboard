@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–13 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, Open-Meteo weather, Digitransit/Nysse departures, the complete Overview dashboard, grouped Settings with diagnostics, versioned standard backup/restore, and dedicated-tablet operation. Dedicated mode keeps the screen awake, enforces landscape/immersive presentation, and supports default-Home launch-on-boot provisioning; see `docs/DEDICATED_TABLET_SETUP.md`.
+Phases 0–14 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, Open-Meteo weather, Digitransit/Nysse departures, the complete Overview dashboard, grouped Settings with diagnostics, versioned standard backup/restore, dedicated-tablet operation, and the final reliability/UX pass. External-data pollers pause in the background, restart on resume, and use bounded exponential backoff; the motion listener is also re-established on resume. Dedicated mode keeps the screen awake, enforces landscape/immersive presentation, and supports default-Home launch-on-boot provisioning; see `docs/DEDICATED_TABLET_SETUP.md`.
 
 For Spotify, copy `.env.example` to `.env` and configure the public client ID,
 redirect URI, and default playlist ID:

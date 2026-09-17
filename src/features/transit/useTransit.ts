@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { DatabaseConnection } from '@/db/connection';
 import { TransitRepository } from '@/db/repositories/TransitRepository';
@@ -7,6 +7,7 @@ import { TransitSnapshot, TransitStop } from '@/domain/transit/types';
 import { DigitransitClient } from '@/integrations/transit/DigitransitClient';
 import { SecureStorage } from '@/security/SecureStorage';
 import { TRANSIT_REFRESH_INTERVAL_MS, TransitService } from '@/services/TransitService';
+import { useLifecyclePolling } from '@/utils/useLifecyclePolling';
 
 export function useTransit(database: DatabaseConnection) {
   const service = useMemo(
@@ -41,32 +42,22 @@ export function useTransit(database: DatabaseConnection) {
     [service],
   );
 
-  useEffect(() => {
-    let isMounted = true;
-    const loadTransit = async () => {
-      try {
-        const keyIsConfigured = await service.hasApiKey();
-        const nextSnapshot = await service.load();
-        if (isMounted) {
-          setHasApiKey(keyIsConfigured);
-          setSnapshot(nextSnapshot);
-          setError(null);
-        }
-      } catch (reason: unknown) {
-        if (isMounted) {
-          setError(reason instanceof Error ? reason.message : 'Transit refresh failed');
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    };
-    void loadTransit();
-    const timer = setInterval(() => void loadTransit(), TRANSIT_REFRESH_INTERVAL_MS);
-    return () => {
-      isMounted = false;
-      clearInterval(timer);
-    };
+  const loadTransit = useCallback(async (): Promise<boolean> => {
+    try {
+      const keyIsConfigured = await service.hasApiKey();
+      const nextSnapshot = await service.load();
+      setHasApiKey(keyIsConfigured);
+      setSnapshot(nextSnapshot);
+      setError(nextSnapshot.lastError);
+      return nextSnapshot.lastError === null;
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Transit refresh failed');
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
   }, [service]);
+  useLifecyclePolling(loadTransit, TRANSIT_REFRESH_INTERVAL_MS);
 
   const saveApiKey = async (apiKey: string) => {
     await service.saveApiKey(apiKey);

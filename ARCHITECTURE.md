@@ -210,7 +210,7 @@ The exact HTTP-server implementation may require a local native Android module. 
 
 ### Implemented Android listener
 
-Home Hub uses the local `expo-motion-http` Kotlin/Expo module rather than a JavaScript HTTP server. The module owns a process-local `ServerSocket`, validates the bounded HTTP request and shared secret before emitting an event, and returns `202 Accepted` before TypeScript performs domain work. It stops with the Expo module lifecycle and is restarted during application initialization while Home Hub is in its intended foreground operating mode.
+Home Hub uses the local `expo-motion-http` Kotlin/Expo module rather than a JavaScript HTTP server. The module owns a process-local `ServerSocket`, validates the bounded HTTP request and shared secret before emitting an event, and returns `202 Accepted` before TypeScript performs domain work. It stops with the Expo module lifecycle and is restarted during application initialization and whenever Home Hub returns to its intended foreground operating mode.
 
 The implementation intentionally uses an explicit bounded input loop instead of newer Java `InputStream.readNBytes` APIs because the target Android 10 tablet does not provide that method at runtime. This keeps the listener compatible with the v1 tablet while retaining the 4 KiB request-body limit.
 
@@ -385,6 +385,8 @@ Weather/transit:
 - show cached data on failure;
 - display stale/offline state and last-updated time;
 - never replace good cached data with malformed/failed responses.
+
+Weather, transit, and WiZ pollers run only while the React Native application is active. They refresh immediately after a foreground resume and use bounded exponential backoff after failures, including HTTP rate-limit and retryable server responses.
 
 WiZ:
 

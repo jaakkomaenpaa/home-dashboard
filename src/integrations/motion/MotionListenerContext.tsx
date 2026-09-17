@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { AppState } from 'react-native';
 
 import ExpoMotionHttp from '../../../modules/expo-motion-http/src/ExpoMotionHttpModule';
 import { useDatabase } from '@/db/DatabaseContext';
@@ -58,9 +59,16 @@ export function MotionListenerProvider({ children }: PropsWithChildren) {
   );
 
   useEffect(() => {
-    void service.initialize();
+    const initialize = () => {
+      void service.initialize().catch(() => undefined);
+    };
+    initialize();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') initialize();
+    });
     return () => {
-      void service.dispose();
+      subscription.remove();
+      void service.dispose().catch(() => undefined);
     };
   }, [service]);
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -20,6 +20,7 @@ import { WizDevice, WizGroup, WizScene, WizStateUpdate } from '@/integrations/wi
 import { WizService } from '@/services/WizService';
 import { useTheme } from '@/theme/ThemeContext';
 import { createEntityId } from '@/utils/createEntityId';
+import { useLifecyclePolling } from '@/utils/useLifecyclePolling';
 
 const REFRESH_INTERVAL_MS = 30_000;
 const COLOR_PRESETS = [
@@ -70,20 +71,18 @@ export default function LightsScreen() {
     setSelectedDeviceId((current) => current ?? loadedDevices[0]?.id ?? null);
   }, [repository]);
 
-  useEffect(() => {
-    const initialLoad = setTimeout(() => void loadData(), 0);
-    return () => clearTimeout(initialLoad);
-  }, [loadData]);
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      void repository.listDevices().then(async (currentDevices) => {
-        await service.refreshAllDevices(currentDevices);
-        await loadData();
-      });
-    }, REFRESH_INTERVAL_MS);
-    return () => clearInterval(timer);
+  const refreshDevices = useCallback(async (): Promise<boolean> => {
+    try {
+      const currentDevices = await repository.listDevices();
+      await service.refreshAllDevices(currentDevices);
+      await loadData();
+      return true;
+    } catch (error: unknown) {
+      setMessage(error instanceof Error ? error.message : 'Unable to refresh light status');
+      return false;
+    }
   }, [loadData, repository, service]);
+  useLifecyclePolling(refreshDevices, REFRESH_INTERVAL_MS, REFRESH_INTERVAL_MS * 8);
 
   const selectedDevice = devices.find((device) => device.id === selectedDeviceId) ?? null;
 

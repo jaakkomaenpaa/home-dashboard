@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { SettingsRepository } from '@/db/repositories/SettingsRepository';
 import { WeatherRepository } from '@/db/repositories/WeatherRepository';
@@ -6,6 +6,7 @@ import { DatabaseConnection } from '@/db/connection';
 import { WeatherLocation, WeatherSnapshot } from '@/domain/weather/types';
 import { OpenMeteoClient } from '@/integrations/weather/OpenMeteoClient';
 import { WEATHER_REFRESH_INTERVAL_MS, WeatherService } from '@/services/WeatherService';
+import { useLifecyclePolling } from '@/utils/useLifecyclePolling';
 
 export function useWeather(database: DatabaseConnection) {
   const service = useMemo(
@@ -36,33 +37,20 @@ export function useWeather(database: DatabaseConnection) {
     [service],
   );
 
-  useEffect(() => {
-    let isMounted = true;
-    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-    const loadAndScheduleNextRefresh = async () => {
-      let nextDelay = WEATHER_REFRESH_INTERVAL_MS;
-      try {
-        const nextSnapshot = await service.load();
-        if (isMounted) setSnapshot(nextSnapshot);
-        if (nextSnapshot.lastError !== null) nextDelay *= 2;
-      } catch (reason: unknown) {
-        nextDelay *= 2;
-        if (isMounted) {
-          setError(reason instanceof Error ? reason.message : 'Weather refresh failed');
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoading(false);
-          refreshTimer = setTimeout(() => void loadAndScheduleNextRefresh(), nextDelay);
-        }
-      }
-    };
-    void loadAndScheduleNextRefresh();
-    return () => {
-      isMounted = false;
-      if (refreshTimer !== null) clearTimeout(refreshTimer);
-    };
+  const loadWeather = useCallback(async (): Promise<boolean> => {
+    try {
+      const nextSnapshot = await service.load();
+      setSnapshot(nextSnapshot);
+      setError(nextSnapshot.lastError);
+      return nextSnapshot.lastError === null;
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : 'Weather refresh failed');
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
   }, [service]);
+  useLifecyclePolling(loadWeather, WEATHER_REFRESH_INTERVAL_MS);
 
   const selectLocation = async (location: WeatherLocation) => {
     setIsLoading(true);
