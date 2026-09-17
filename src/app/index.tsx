@@ -1,5 +1,21 @@
-import { PhasePlaceholder } from '@/components/PhasePlaceholder';
+import { ScrollView, StyleSheet, Text } from 'react-native';
+
+import { WeatherOverviewWidget } from '@/features/weather/WeatherOverviewWidget';
+import { useTheme } from '@/theme/ThemeContext';
 
 export default function OverviewScreen() {
-  return <PhasePlaceholder title="Overview" description="Your home at a glance" />;
+  const { theme } = useTheme();
+  return (
+    <ScrollView contentContainerStyle={styles.screen} style={{ backgroundColor: theme.background }}>
+      <Text style={[styles.title, { color: theme.textPrimary }]}>Overview</Text>
+      <Text style={[styles.subtitle, { color: theme.textSecondary }]}>Your home at a glance</Text>
+      <WeatherOverviewWidget />
+    </ScrollView>
+  );
 }
+
+const styles = StyleSheet.create({
+  screen: { padding: 24 },
+  title: { fontSize: 30, fontWeight: '700' },
+  subtitle: { fontSize: 16, marginTop: 5 },
+});

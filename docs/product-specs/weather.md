@@ -6,7 +6,10 @@ Show useful current Tampere weather at a glance and richer forecast information 
 
 ## Provider
 
-Not fixed by product specification.
+Implemented provider: Open-Meteo Forecast and Geocoding APIs. The personal,
+non-commercial free endpoint requires no API key. Weather data is attributed to
+Open-Meteo under CC BY 4.0 and location search data is attributed to GeoNames.
+Provider responses are normalized before caching or rendering.
 
 Codex should choose a suitable current provider after checking:
 
@@ -77,6 +80,9 @@ Show:
 - provider attribution where required.
 
 Radar is optional/provider-dependent.
+
+Radar is not included in v1 because the selected forecast API does not provide
+a straightforward radar layer and radar is optional.
 
 ## Units
 

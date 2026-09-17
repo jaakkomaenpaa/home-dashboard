@@ -300,7 +300,20 @@ an eligible Premium account; these constraints surface as typed errors.
 
 ## 10. Weather
 
-Provider is intentionally abstract.
+Home Hub uses the Open-Meteo Forecast API and Geocoding API for v1. The free
+endpoint requires no API key and is suitable for this personal, non-commercial
+home-automation installation. Its published free-use limits are 600 calls per
+minute, 5,000 per hour, 10,000 per day, and 300,000 per month; Home Hub's
+15-minute, cache-aware cadence remains far below those limits. The service has
+no uptime guarantee. Weather data is CC BY 4.0 and the UI attributes Open-Meteo;
+geocoding results additionally identify GeoNames as their data source.
+
+Provider responses are validated and normalized before entering the domain
+layer. A versioned normalized forecast is stored in `weather_cache` by a
+location-specific key. Refresh failure never replaces valid cached data; the UI
+continues rendering it with a stale/error indication. Location configuration is
+stored as a stable provider ID, label, coordinates, and IANA timezone in
+`app_settings`. No weather secret is stored or shipped.
 
 Required normalized model:
 
