@@ -69,6 +69,10 @@ Display:
 
 Overview MUST NOT vertically scroll at the supported target tablet resolution. Prioritize information rather than adding more widgets.
 
+The implemented 1280×752 tablet layout uses a fixed two-column grid after the persistent sidebar:
+weather and departures on the left, favorite lights and upcoming alarms on the right, with the
+date/clock spanning the top. Widget rows are capped to preserve the no-scroll guarantee.
+
 ## Refresh
 
 - Clock: every second.

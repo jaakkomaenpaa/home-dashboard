@@ -38,7 +38,7 @@ export function TransitOverviewWidget() {
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: 10, borderWidth: 1, marginTop: 16, padding: 20, width: 900 },
+  panel: { borderRadius: 10, borderWidth: 1, flex: 1, padding: 14 },
   header: {
     alignItems: 'center',
     flexDirection: 'row',

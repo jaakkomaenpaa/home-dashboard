@@ -27,7 +27,7 @@ Start here:
 
 ## Development status
 
-Phases 0–9 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, Open-Meteo weather, and Digitransit/Nysse departures. Transit includes secure API-key setup, stop search and selection, merged realtime departures, filters, service notices, SQLite last-known-good caching, an Overview widget, and a detailed tablet page.
+Phases 0–10 are implemented: the Expo/Android shell, local persistence, WiZ Lights vertical slice, native ESP32 motion listener, alarm domain engine, WiZ and Spotify alarm actions, the tablet Alarm UI, Open-Meteo weather, Digitransit/Nysse departures, and the complete Overview dashboard. The Overview combines a seconds clock and date, compact weather, merged realtime departures, favorite light-group controls, and upcoming alarms in one no-scroll tablet viewport.
 
 For Spotify, copy `.env.example` to `.env` and configure the public client ID,
 redirect URI, and default playlist ID:

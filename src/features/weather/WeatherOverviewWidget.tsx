@@ -86,13 +86,13 @@ export function formatPercent(value: number | null): string {
 }
 
 const styles = StyleSheet.create({
-  panel: { borderRadius: 10, borderWidth: 1, gap: 14, marginTop: 20, maxWidth: 900, padding: 20 },
+  panel: { borderRadius: 10, borderWidth: 1, flex: 1, gap: 8, padding: 14 },
   header: { alignItems: 'flex-start', flexDirection: 'row', justifyContent: 'space-between' },
   title: { fontSize: 20, fontWeight: '700' },
   currentRow: { alignItems: 'center', flexDirection: 'row', gap: 18 },
-  temperature: { fontSize: 48, fontWeight: '700' },
+  temperature: { fontSize: 40, fontWeight: '700' },
   currentDetail: { flex: 1, gap: 4 },
-  condition: { fontSize: 20, fontWeight: '700' },
+  condition: { fontSize: 18, fontWeight: '700' },
   hourlyRow: { flexDirection: 'row', gap: 8 },
   hour: { flex: 1, gap: 3 },
 });
