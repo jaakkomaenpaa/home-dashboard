@@ -1,2 +1,3 @@
 - Journey planner
 - UI designs according to the png files
+- make dark mode default

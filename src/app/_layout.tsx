@@ -17,7 +17,10 @@ function RootContent() {
 
   useEffect(() => {
     const hideSystemBars = () => {
-      void ExpoDedicatedDevice.hideSystemBars().catch(() => undefined);
+      const hide = ExpoDedicatedDevice.hideSystemBars;
+      if (typeof hide === 'function') {
+        void hide.call(ExpoDedicatedDevice).catch(() => undefined);
+      }
     };
     hideSystemBars();
     const focusSettledTimer = setTimeout(hideSystemBars, 750);
