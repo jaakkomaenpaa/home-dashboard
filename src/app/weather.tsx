@@ -1,5 +1,6 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useDatabase } from '@/db/DatabaseContext';
 import { WeatherLocation } from '@/domain/weather/types';
@@ -19,6 +20,7 @@ export default function WeatherScreen() {
   const [locationResults, setLocationResults] = useState<WeatherLocation[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const searchLocations = async () => {
     setIsSearching(true);
@@ -40,22 +42,16 @@ export default function WeatherScreen() {
         <View>
           <Text style={[styles.pageTitle, { color: theme.textPrimary }]}>Weather</Text>
           <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-            {snapshot?.forecast.location.label ?? 'Current conditions and forecast'}
+            Current conditions and forecast
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
-          disabled={isLoading}
-          onPress={() => void refresh(true)}
-          style={[
-            styles.refreshButton,
-            { borderColor: theme.border },
-            isLoading && styles.disabled,
-          ]}
+          onPress={() => setIsSettingsOpen(true)}
+          style={[styles.refreshButton, { borderColor: theme.border }]}
         >
-          <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>
-            {isLoading ? 'Refreshing…' : 'Refresh'}
-          </Text>
+          <MaterialCommunityIcons color={theme.textPrimary} name="cog" size={22} />
+          <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>Location & settings</Text>
         </Pressable>
       </View>
 
@@ -68,28 +64,40 @@ export default function WeatherScreen() {
       ) : (
         <View style={styles.columns}>
           <View style={styles.primaryColumn}>
-            <Panel title="Current conditions">
+            <Panel icon="map-marker" title={snapshot.forecast.location.label}>
               <View style={styles.currentRow}>
-                <Text style={[styles.temperature, { color: theme.textPrimary }]}>
-                  {formatTemperature(snapshot.forecast.current.temperatureCelsius)}
-                </Text>
+                <MaterialCommunityIcons
+                  color={theme.textPrimary}
+                  name={getWeatherIcon(snapshot.forecast.current.conditionCode)}
+                  size={82}
+                />
                 <View style={styles.currentText}>
+                  <Text style={[styles.temperature, { color: theme.textPrimary }]}>
+                    {formatTemperature(snapshot.forecast.current.temperatureCelsius)}
+                  </Text>
                   <Text style={[styles.condition, { color: theme.textPrimary }]}>
                     {snapshot.forecast.current.condition}
-                  </Text>
-                  <Text style={{ color: theme.textSecondary }}>
-                    Feels like{' '}
-                    {formatTemperature(snapshot.forecast.current.apparentTemperatureCelsius)} · Rain{' '}
-                    {formatPercent(snapshot.forecast.current.precipitationProbabilityPercent)}
                   </Text>
                 </View>
               </View>
               <View style={styles.metrics}>
                 <Metric
+                  icon="thermometer"
+                  label="Feels like"
+                  value={formatTemperature(snapshot.forecast.current.apparentTemperatureCelsius)}
+                />
+                <Metric
+                  icon="water-percent"
                   label="Humidity"
                   value={formatPercent(snapshot.forecast.current.relativeHumidityPercent)}
                 />
                 <Metric
+                  icon="weather-pouring"
+                  label="Precipitation"
+                  value={formatPercent(snapshot.forecast.current.precipitationProbabilityPercent)}
+                />
+                <Metric
+                  icon="weather-windy"
                   label="Wind"
                   value={formatWind(
                     snapshot.forecast.current.windSpeedMetersPerSecond,
@@ -97,10 +105,12 @@ export default function WeatherScreen() {
                   )}
                 />
                 <Metric
+                  icon="gauge"
                   label="Pressure"
                   value={formatPressure(snapshot.forecast.current.pressureHectopascals)}
                 />
                 <Metric
+                  icon="eye-outline"
                   label="Visibility"
                   value={formatVisibility(snapshot.forecast.current.visibilityMeters)}
                 />
@@ -111,7 +121,7 @@ export default function WeatherScreen() {
                 {snapshot.lastError === null ? '' : ` · ${snapshot.lastError}`}
               </Text>
             </Panel>
-            <Panel title="Hourly forecast">
+            <Panel icon="clock" title="Hourly forecast">
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View style={styles.hourlyRow}>
                   {futureHours(snapshot.forecast.hourly, snapshot.forecast.current.time)
@@ -124,31 +134,97 @@ export default function WeatherScreen() {
                         <Text style={{ color: theme.textSecondary }}>
                           {hour.time.slice(11, 16)}
                         </Text>
+                        <MaterialCommunityIcons
+                          color={theme.textPrimary}
+                          name={getWeatherIcon(hour.conditionCode)}
+                          size={30}
+                        />
                         <Text style={[styles.hourTemperature, { color: theme.textPrimary }]}>
                           {formatTemperature(hour.temperatureCelsius)}
                         </Text>
-                        <Text numberOfLines={2} style={{ color: theme.textSecondary }}>
-                          {hour.condition}
-                        </Text>
                         <Text style={{ color: theme.accent }}>
-                          Rain {formatPercent(hour.precipitationProbabilityPercent)}
+                          💧 {formatPercent(hour.precipitationProbabilityPercent)}
+                        </Text>
+                        <Text style={{ color: theme.textSecondary }}>
+                          {formatWind(hour.windSpeedMetersPerSecond, null)}
                         </Text>
                       </View>
                     ))}
                 </View>
               </ScrollView>
             </Panel>
+            <Panel icon="information" title="Additional information">
+              <View style={styles.additionalGrid}>
+                <Metric
+                  icon="weather-pouring"
+                  label="Precipitation"
+                  value={formatPercent(snapshot.forecast.current.precipitationProbabilityPercent)}
+                />
+                <Metric
+                  icon="water-percent"
+                  label="Humidity"
+                  value={formatPercent(snapshot.forecast.current.relativeHumidityPercent)}
+                />
+                <Metric
+                  icon="weather-windy"
+                  label="Wind"
+                  value={formatWind(
+                    snapshot.forecast.current.windSpeedMetersPerSecond,
+                    snapshot.forecast.current.windDirectionDegrees,
+                  )}
+                />
+                <Metric
+                  icon="clock-outline"
+                  label="Last updated"
+                  value={new Date(snapshot.forecast.fetchedAt).toLocaleString()}
+                />
+              </View>
+            </Panel>
           </View>
           <View style={styles.secondaryColumn}>
-            <Panel title="Upcoming days">
+            <Panel icon="weather-pouring" title="Precipitation outlook">
+              <View style={[styles.precipitationChart, { backgroundColor: theme.panelMuted }]}>
+                {futureHours(snapshot.forecast.hourly, snapshot.forecast.current.time)
+                  .slice(0, 12)
+                  .map((hour) => {
+                    const probability = hour.precipitationProbabilityPercent ?? 0;
+                    return (
+                      <View key={hour.time} style={styles.precipitationColumn}>
+                        <View style={styles.precipitationBarArea}>
+                          <View
+                            style={[
+                              styles.precipitationBar,
+                              {
+                                backgroundColor: theme.accent,
+                                height: `${Math.max(5, probability)}%`,
+                              },
+                            ]}
+                          />
+                        </View>
+                        <Text style={[styles.chartTime, { color: theme.textSecondary }]}>
+                          {hour.time.slice(11, 13)}
+                        </Text>
+                      </View>
+                    );
+                  })}
+              </View>
+              <Text style={{ color: theme.textSecondary }}>
+                Hourly precipitation probability for the next 12 hours
+              </Text>
+            </Panel>
+            <Panel icon="calendar-blank-outline" title="Next days">
               {snapshot.forecast.daily.map((day) => (
                 <View key={day.date} style={[styles.dayRow, { borderColor: theme.border }]}>
                   <View style={styles.dayDescription}>
                     <Text style={[styles.dayTitle, { color: theme.textPrimary }]}>
                       {formatForecastDate(day.date)}
                     </Text>
-                    <Text style={{ color: theme.textSecondary }}>{day.condition}</Text>
                   </View>
+                  <MaterialCommunityIcons
+                    color={theme.textPrimary}
+                    name={getWeatherIcon(day.conditionCode)}
+                    size={25}
+                  />
                   <Text style={{ color: theme.accent }}>
                     {formatPercent(day.precipitationProbabilityPercent)}
                   </Text>
@@ -165,78 +241,172 @@ export default function WeatherScreen() {
                 </Text>
               )}
             </Panel>
+            <View
+              style={[
+                styles.sourcePanel,
+                { backgroundColor: theme.panel, borderColor: theme.border },
+              ]}
+            >
+              <MaterialCommunityIcons
+                color={theme.textSecondary}
+                name="weather-cloudy-alert"
+                size={28}
+              />
+              <View style={styles.currentText}>
+                <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>
+                  Weather data from Open-Meteo
+                </Text>
+                <Text style={{ color: theme.textSecondary }}>
+                  If the connection fails, the last successful forecast is shown with a stale
+                  indicator.
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
       )}
 
-      <Panel title="Weather location">
-        <View style={styles.searchRow}>
-          <TextInput
-            accessibilityLabel="Weather location search"
-            onChangeText={setLocationQuery}
-            onSubmitEditing={() => void searchLocations()}
-            placeholder="Search city or postal code"
-            placeholderTextColor={theme.textSecondary}
+      <Modal
+        animationType="fade"
+        onRequestClose={() => setIsSettingsOpen(false)}
+        transparent
+        visible={isSettingsOpen}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
             style={[
-              styles.searchInput,
-              {
-                backgroundColor: theme.panelMuted,
-                borderColor: theme.border,
-                color: theme.textPrimary,
-              },
-            ]}
-            value={locationQuery}
-          />
-          <Pressable
-            accessibilityRole="button"
-            disabled={isSearching || locationQuery.trim().length < 2}
-            onPress={() => void searchLocations()}
-            style={[
-              styles.searchButton,
-              { backgroundColor: theme.accent },
-              (isSearching || locationQuery.trim().length < 2) && styles.disabled,
+              styles.settingsModal,
+              { backgroundColor: theme.panel, borderColor: theme.border },
             ]}
           >
-            <Text style={styles.buttonText}>{isSearching ? 'Searching…' : 'Search'}</Text>
-          </Pressable>
+            <View style={styles.modalHeader}>
+              <View>
+                <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
+                  Location & settings
+                </Text>
+                <Text style={{ color: theme.textSecondary }}>
+                  Choose the location used for forecasts
+                </Text>
+              </View>
+              <Pressable onPress={() => setIsSettingsOpen(false)} style={styles.iconButton}>
+                <MaterialCommunityIcons color={theme.textSecondary} name="close" size={24} />
+              </Pressable>
+            </View>
+            <View style={styles.searchRow}>
+              <TextInput
+                accessibilityLabel="Weather location search"
+                onChangeText={setLocationQuery}
+                onSubmitEditing={() => void searchLocations()}
+                placeholder="Search city or postal code"
+                placeholderTextColor={theme.textSecondary}
+                style={[
+                  styles.searchInput,
+                  {
+                    backgroundColor: theme.panelMuted,
+                    borderColor: theme.border,
+                    color: theme.textPrimary,
+                  },
+                ]}
+                value={locationQuery}
+              />
+              <Pressable
+                accessibilityRole="button"
+                disabled={isSearching || locationQuery.trim().length < 2}
+                onPress={() => void searchLocations()}
+                style={[
+                  styles.searchButton,
+                  { backgroundColor: theme.accent },
+                  (isSearching || locationQuery.trim().length < 2) && styles.disabled,
+                ]}
+              >
+                <Text style={styles.buttonText}>{isSearching ? 'Searching…' : 'Search'}</Text>
+              </Pressable>
+            </View>
+            {searchError !== null && <Text style={{ color: theme.warning }}>{searchError}</Text>}
+            <View style={styles.results}>
+              {locationResults.map((location) => (
+                <Pressable
+                  accessibilityRole="button"
+                  key={`${location.providerId}:${location.latitude}:${location.longitude}`}
+                  onPress={() =>
+                    void selectLocation(location).then(() => {
+                      setIsSettingsOpen(false);
+                      setLocationResults([]);
+                    })
+                  }
+                  style={[styles.locationResult, { borderColor: theme.border }]}
+                >
+                  <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>
+                    {location.label}
+                  </Text>
+                  <Text style={{ color: theme.textSecondary }}>{location.timezone}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={{ color: theme.textSecondary }}>
+              Weather data by Open‑Meteo.com · Location search data by GeoNames · CC BY 4.0
+            </Text>
+            <View style={styles.modalActions}>
+              <Pressable
+                disabled={isLoading}
+                onPress={() => void refresh(true)}
+                style={[
+                  styles.searchButton,
+                  { backgroundColor: theme.accent },
+                  isLoading && styles.disabled,
+                ]}
+              >
+                <Text style={styles.buttonText}>
+                  {isLoading ? 'Refreshing…' : 'Refresh weather'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
         </View>
-        {searchError !== null && <Text style={{ color: theme.warning }}>{searchError}</Text>}
-        <View style={styles.results}>
-          {locationResults.map((location) => (
-            <Pressable
-              accessibilityRole="button"
-              key={`${location.providerId}:${location.latitude}:${location.longitude}`}
-              onPress={() => void selectLocation(location)}
-              style={[styles.locationResult, { borderColor: theme.border }]}
-            >
-              <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>{location.label}</Text>
-              <Text style={{ color: theme.textSecondary }}>{location.timezone}</Text>
-            </Pressable>
-          ))}
-        </View>
-        <Text style={{ color: theme.textSecondary }}>
-          Weather data by Open‑Meteo.com · Location search data by GeoNames · CC BY 4.0
-        </Text>
-      </Panel>
+      </Modal>
     </ScrollView>
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  children: React.ReactNode;
+}) {
   const { theme } = useTheme();
   return (
     <View style={[styles.panel, { backgroundColor: theme.panel, borderColor: theme.border }]}>
-      <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>{title}</Text>
+      <View style={styles.panelHeading}>
+        {icon !== undefined && (
+          <MaterialCommunityIcons color={theme.accent} name={icon} size={25} />
+        )}
+        <Text style={[styles.panelTitle, { color: theme.textPrimary }]}>{title}</Text>
+      </View>
       {children}
     </View>
   );
 }
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+}) {
   const { theme } = useTheme();
   return (
     <View style={styles.metric}>
-      <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>{label}</Text>
-      <Text style={[styles.metricValue, { color: theme.textPrimary }]}>{value}</Text>
+      <MaterialCommunityIcons color={theme.textSecondary} name={icon} size={20} />
+      <View>
+        <Text style={[styles.metricLabel, { color: theme.textSecondary }]}>{label}</Text>
+        <Text style={[styles.metricValue, { color: theme.textPrimary }]}>{value}</Text>
+      </View>
     </View>
   );
 }
@@ -261,9 +431,19 @@ function formatForecastDate(value: string): string {
     day: 'numeric',
   });
 }
+function getWeatherIcon(code: number): React.ComponentProps<typeof MaterialCommunityIcons>['name'] {
+  if (code === 0) return 'weather-sunny';
+  if (code <= 2) return 'weather-partly-cloudy';
+  if (code === 3 || code === 45 || code === 48) return 'weather-cloudy';
+  if (code >= 51 && code <= 67) return 'weather-rainy';
+  if (code >= 71 && code <= 77) return 'weather-snowy';
+  if (code >= 80 && code <= 82) return 'weather-pouring';
+  if (code >= 95) return 'weather-lightning-rainy';
+  return 'weather-cloudy';
+}
 
 const styles = StyleSheet.create({
-  screen: { gap: 14, padding: 24 },
+  screen: { minHeight: 752, gap: 14, padding: 22 },
   pageHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   pageTitle: { fontSize: 30, fontWeight: '700' },
   subtitle: { fontSize: 16, marginTop: 5 },
@@ -273,27 +453,53 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 48,
     paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   columns: { flexDirection: 'row', gap: 14 },
   primaryColumn: { flex: 1.5, gap: 14 },
   secondaryColumn: { flex: 1 },
   panel: { borderRadius: 10, borderWidth: 1, gap: 12, padding: 16 },
+  panelHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   panelTitle: { fontSize: 19, fontWeight: '700' },
-  currentRow: { alignItems: 'center', flexDirection: 'row', gap: 18 },
+  currentRow: { alignItems: 'center', flexDirection: 'row', gap: 22 },
   temperature: { fontSize: 54, fontWeight: '700' },
   currentText: { flex: 1, gap: 5 },
   condition: { fontSize: 21, fontWeight: '700' },
-  metrics: { flexDirection: 'row', gap: 12 },
-  metric: { flex: 1 },
-  metricLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  metric: { width: '31%', minHeight: 45, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  metricLabel: { fontSize: 11, fontWeight: '600' },
   metricValue: { fontSize: 15, fontWeight: '600', marginTop: 3 },
   hourlyRow: { flexDirection: 'row', gap: 8 },
-  hourCard: { borderRadius: 7, gap: 5, minHeight: 126, padding: 10, width: 112 },
+  hourCard: {
+    borderRadius: 7,
+    gap: 6,
+    minHeight: 146,
+    padding: 10,
+    width: 96,
+    alignItems: 'center',
+  },
   hourTemperature: { fontSize: 20, fontWeight: '700' },
   dayRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 12, minHeight: 54 },
   dayDescription: { flex: 1 },
   dayTitle: { fontWeight: '700' },
   dayTemperature: { fontWeight: '700', minWidth: 72, textAlign: 'right' },
+  precipitationChart: {
+    height: 180,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingTop: 12,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 5,
+  },
+  precipitationColumn: { flex: 1, height: '100%', alignItems: 'center' },
+  precipitationBarArea: { flex: 1, width: '70%', justifyContent: 'flex-end' },
+  precipitationBar: { width: '100%', borderTopLeftRadius: 4, borderTopRightRadius: 4 },
+  chartTime: { fontSize: 10, marginTop: 5 },
+  additionalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  sourcePanel: { borderRadius: 10, borderWidth: 1, padding: 16, flexDirection: 'row', gap: 12 },
   searchRow: { flexDirection: 'row', gap: 8 },
   searchInput: { borderRadius: 7, borderWidth: 1, flex: 1, minHeight: 48, paddingHorizontal: 12 },
   searchButton: {
@@ -307,4 +513,23 @@ const styles = StyleSheet.create({
   results: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   locationResult: { borderRadius: 7, borderWidth: 1, minHeight: 48, minWidth: 210, padding: 10 },
   disabled: { opacity: 0.45 },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: '#00000099',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 30,
+  },
+  settingsModal: {
+    width: 620,
+    maxWidth: '100%',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 22,
+    gap: 16,
+  },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: 23, fontWeight: '700', marginBottom: 3 },
+  iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  modalActions: { flexDirection: 'row', justifyContent: 'flex-end' },
 });
