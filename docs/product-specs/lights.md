@@ -71,6 +71,12 @@ Supported state:
 - color temperature OR color;
 - other WiZ-supported fields where intentionally added.
 
+The app seeds six editable default scenes (`Bright`, `Relax`, `Focus`, `Movie`, `Evening`, and
+`Night`) as normal SQLite-backed custom scenes once a target exists. Their initial target is the
+favorite group when available, otherwise the first configured group, then the first configured
+device. Stable scene IDs prevent duplicate defaults. Because these are real scenes rather than
+UI-only shortcuts, they are available to alarm actions and backup/export like user-created scenes.
+
 ### Native WiZ scenes
 
 Support if practical with the LAN protocol.

@@ -20,6 +20,7 @@ import { nativeUdpTransport } from '@/integrations/wiz/UdpTransport';
 import { WizClient } from '@/integrations/wiz/WizClient';
 import { WizDevice, WizGroup, WizScene, WizStateUpdate } from '@/integrations/wiz/types';
 import { WizService } from '@/services/WizService';
+import { ensureDefaultWizScenes } from '@/services/DefaultWizScenes';
 import { useTheme } from '@/theme/ThemeContext';
 import { createEntityId } from '@/utils/createEntityId';
 import { useLifecyclePolling } from '@/utils/useLifecyclePolling';
@@ -32,46 +33,15 @@ const COLOR_PRESETS = [
   { label: 'Green', red: 40, green: 220, blue: 90 },
   { label: 'Blue', red: 40, green: 110, blue: 255 },
 ] as const;
-const SCENE_ICONS = ['weather-sunny', 'weather-night', 'laptop', 'movie-open'] as const;
-const SCENE_COLORS = ['#ffd34e', '#806cff', '#9bc9ff', '#54a5ff'] as const;
-const TEMPLATE_SCENES = [
-  {
-    name: 'Bright',
-    icon: 'weather-sunny',
-    color: '#ffd34e',
-    state: { isOn: true, brightness: 100, colorTemperature: 5000 },
-  },
-  {
-    name: 'Relax',
-    icon: 'weather-night',
-    color: '#806cff',
-    state: { isOn: true, brightness: 35, colorTemperature: 2700 },
-  },
-  {
-    name: 'Focus',
-    icon: 'laptop',
-    color: '#9bc9ff',
-    state: { isOn: true, brightness: 85, colorTemperature: 5000 },
-  },
-  {
-    name: 'Movie',
-    icon: 'movie-open',
-    color: '#54a5ff',
-    state: { isOn: true, brightness: 20, colorTemperature: 2700 },
-  },
-  {
-    name: 'Evening',
-    icon: 'weather-sunset',
-    color: '#ff967a',
-    state: { isOn: true, brightness: 45, colorTemperature: 2700 },
-  },
-  {
-    name: 'Night',
-    icon: 'weather-night-partly-cloudy',
-    color: '#5e9dff',
-    state: { isOn: true, brightness: 10, colorTemperature: 2700 },
-  },
+const SCENE_ICONS = [
+  'weather-sunny',
+  'weather-night',
+  'laptop',
+  'movie-open',
+  'weather-sunset',
+  'weather-night-partly-cloudy',
 ] as const;
+const SCENE_COLORS = ['#ffd34e', '#806cff', '#9bc9ff', '#54a5ff', '#ff967a', '#5e9dff'] as const;
 
 export default function LightsScreen() {
   const database = useDatabase();
@@ -109,6 +79,7 @@ export default function LightsScreen() {
   const [isSceneEditorOpen, setIsSceneEditorOpen] = useState(false);
 
   const loadData = useCallback(async () => {
+    await ensureDefaultWizScenes(repository);
     const [loadedDevices, loadedGroups, loadedScenes] = await Promise.all([
       repository.listDevices(),
       repository.listGroups(),
@@ -587,19 +558,6 @@ export default function LightsScreen() {
             onAction={() => openSceneEditor()}
           >
             <View style={styles.sceneGrid}>
-              {TEMPLATE_SCENES.map((scene) => (
-                <Pressable
-                  key={scene.name}
-                  onPress={() => setActive(scene.state)}
-                  style={[
-                    styles.sceneTile,
-                    { backgroundColor: theme.panelMuted, borderColor: theme.border },
-                  ]}
-                >
-                  <MaterialCommunityIcons color={scene.color} name={scene.icon} size={32} />
-                  <Text style={[styles.rowTitle, { color: theme.textPrimary }]}>{scene.name}</Text>
-                </Pressable>
-              ))}
               {scenes.map((scene, index) => (
                 <Pressable
                   key={scene.id}
