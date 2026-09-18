@@ -11,15 +11,17 @@ export default function OverviewScreen() {
   const { theme } = useTheme();
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ClockHeader />
-      <View style={styles.dashboard}>
-        <View style={styles.mainColumn}>
-          <View style={styles.weatherRow}>
-            <WeatherOverviewWidget />
-          </View>
-          <View style={styles.transitRow}>
-            <TransitOverviewWidget />
-          </View>
+      <View style={styles.topRow}>
+        <View style={styles.clockColumn}>
+          <ClockHeader />
+        </View>
+        <View style={styles.weatherColumn}>
+          <WeatherOverviewWidget />
+        </View>
+      </View>
+      <View style={styles.bottomRow}>
+        <View style={styles.transitColumn}>
+          <TransitOverviewWidget />
         </View>
         <View style={styles.sideColumn}>
           <FavoriteLightsWidget />
@@ -31,10 +33,11 @@ export default function OverviewScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, paddingHorizontal: 16, paddingBottom: 14 },
-  dashboard: { flex: 1, flexDirection: 'row', gap: 12 },
-  mainColumn: { flex: 1.9, gap: 12 },
-  sideColumn: { flex: 1, gap: 12 },
-  weatherRow: { flex: 0.82 },
-  transitRow: { flex: 1.18 },
+  screen: { flex: 1, gap: 14, padding: 16 },
+  topRow: { flexDirection: 'row', gap: 14, height: 205 },
+  clockColumn: { flex: 0.72 },
+  weatherColumn: { flex: 1.28 },
+  bottomRow: { flex: 1, flexDirection: 'row', gap: 14 },
+  transitColumn: { flex: 1 },
+  sideColumn: { flex: 1.08, gap: 14 },
 });

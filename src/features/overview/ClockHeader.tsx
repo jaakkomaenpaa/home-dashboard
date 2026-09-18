@@ -13,11 +13,11 @@ export function ClockHeader() {
   }, []);
   const time = formatOverviewTime(now);
   return (
-    <View style={styles.header}>
-      <View>
-        <Text style={[styles.title, { color: theme.textPrimary }]}>Overview</Text>
-        <Text style={[styles.date, { color: theme.textSecondary }]}>{formatOverviewDate(now)}</Text>
-      </View>
+    <View style={[styles.card, { backgroundColor: theme.panel, borderColor: theme.border }]}>
+      <Text style={[styles.date, { color: theme.textSecondary }]}>{formatOverviewDate(now)}</Text>
+      <Text style={[styles.weekday, { color: theme.textSecondary }]}>
+        {now.toLocaleDateString('en-GB', { weekday: 'long' })}
+      </Text>
       <View accessibilityLabel={`${time.hoursMinutes}:${time.seconds}`} style={styles.clock}>
         <Text style={[styles.hours, { color: theme.textPrimary }]}>{time.hoursMinutes}</Text>
         <Text style={[styles.seconds, { color: theme.textSecondary }]}>:{time.seconds}</Text>
@@ -27,15 +27,16 @@ export function ClockHeader() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    height: 70,
-    justifyContent: 'space-between',
+  card: {
+    borderRadius: 10,
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 26,
   },
-  title: { fontSize: 27, fontWeight: '700' },
-  date: { fontSize: 15, marginTop: 1 },
+  date: { fontSize: 24, fontWeight: '600' },
+  weekday: { fontSize: 17, marginTop: 2 },
   clock: { alignItems: 'baseline', flexDirection: 'row' },
-  hours: { fontSize: 43, fontVariant: ['tabular-nums'], fontWeight: '700', letterSpacing: 1 },
-  seconds: { fontSize: 25, fontVariant: ['tabular-nums'], fontWeight: '500' },
+  hours: { fontSize: 58, fontVariant: ['tabular-nums'], fontWeight: '700', letterSpacing: 1 },
+  seconds: { fontSize: 34, fontVariant: ['tabular-nums'], fontWeight: '500' },
 });

@@ -69,9 +69,10 @@ Display:
 
 Overview MUST NOT vertically scroll at the supported target tablet resolution. Prioritize information rather than adding more widgets.
 
-The implemented 1280×752 tablet layout uses a fixed two-column grid after the persistent sidebar:
-weather and departures on the left, favorite lights and upcoming alarms on the right, with the
-date/clock spanning the top. Widget rows are capped to preserve the no-scroll guarantee.
+The implemented 1280×800 immersive tablet layout uses two fixed rows after the persistent sidebar.
+The date/clock and weather share the top row. The lower row places the merged departure board on
+the left and stacked favorite-light and upcoming-alarm cards on the right. Widget rows are capped
+to preserve the no-scroll guarantee.
 
 ## Refresh
 

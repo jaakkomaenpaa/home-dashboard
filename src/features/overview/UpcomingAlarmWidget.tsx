@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -33,9 +34,12 @@ export function UpcomingAlarmWidget() {
   return (
     <View style={[styles.panel, { backgroundColor: theme.panel, borderColor: theme.border }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.textPrimary }]}>Upcoming alarm</Text>
+        <View style={styles.heading}>
+          <MaterialCommunityIcons color={theme.warning} name="alarm" size={25} />
+          <Text style={[styles.title, { color: theme.textPrimary }]}>Upcoming alarm</Text>
+        </View>
         <Pressable onPress={() => router.push('/alarms')}>
-          <Text style={{ color: theme.accent, fontWeight: '700' }}>Details</Text>
+          <Text style={{ color: theme.accent }}>All alarms　›</Text>
         </Pressable>
       </View>
       {upcoming.length === 0 ? (
@@ -79,8 +83,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 7,
   },
+  heading: { alignItems: 'center', flexDirection: 'row', gap: 9 },
   title: { fontSize: 18, fontWeight: '700' },
-  alarm: { borderTopWidth: 1, gap: 3, minHeight: 72, paddingVertical: 8 },
+  alarm: { borderRadius: 8, borderWidth: 1, gap: 4, marginTop: 7, minHeight: 76, padding: 10 },
   timeRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   window: { fontSize: 19, fontVariant: ['tabular-nums'], fontWeight: '700' },
 });

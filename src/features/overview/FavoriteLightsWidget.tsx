@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -74,9 +75,12 @@ export function FavoriteLightsWidget() {
   return (
     <View style={[styles.panel, { backgroundColor: theme.panel, borderColor: theme.border }]}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: theme.textPrimary }]}>Favorite lights</Text>
+        <View style={styles.heading}>
+          <MaterialCommunityIcons color={theme.warning} name="lightbulb" size={25} />
+          <Text style={[styles.title, { color: theme.textPrimary }]}>Lights</Text>
+        </View>
         <Pressable onPress={() => router.push('/lights')}>
-          <Text style={{ color: theme.accent, fontWeight: '700' }}>Details</Text>
+          <Text style={{ color: theme.accent }}>All lights　›</Text>
         </Pressable>
       </View>
       {groups.length === 0 ? (
@@ -160,8 +164,17 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 7,
   },
+  heading: { alignItems: 'center', flexDirection: 'row', gap: 9 },
   title: { fontSize: 18, fontWeight: '700' },
-  group: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', minHeight: 58 },
+  group: {
+    alignItems: 'center',
+    borderRadius: 7,
+    borderWidth: 1,
+    flexDirection: 'row',
+    marginTop: 7,
+    minHeight: 58,
+    paddingHorizontal: 9,
+  },
   groupName: { flex: 1, justifyContent: 'center', minHeight: 48 },
   smallButton: { alignItems: 'center', justifyContent: 'center', minHeight: 44, width: 30 },
   toggle: {

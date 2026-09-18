@@ -20,10 +20,19 @@ function RootContent() {
       void ExpoDedicatedDevice.hideSystemBars().catch(() => undefined);
     };
     hideSystemBars();
+    const focusSettledTimer = setTimeout(hideSystemBars, 750);
+    const startupSettledTimer = setTimeout(hideSystemBars, 2_500);
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active') hideSystemBars();
+      if (state === 'active') {
+        hideSystemBars();
+        setTimeout(hideSystemBars, 750);
+      }
     });
-    return () => subscription.remove();
+    return () => {
+      clearTimeout(focusSettledTimer);
+      clearTimeout(startupSettledTimer);
+      subscription.remove();
+    };
   }, []);
 
   return (
