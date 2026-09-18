@@ -2,7 +2,10 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { NavigationBar } from 'expo-navigation-bar';
 import { Slot } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
+import ExpoDedicatedDevice from '../../modules/expo-dedicated-device/src/ExpoDedicatedDeviceModule';
 import { AppShell } from '@/components/AppShell';
 import { DatabaseProvider } from '@/db/DatabaseContext';
 import { MotionListenerProvider } from '@/integrations/motion/MotionListenerContext';
@@ -11,6 +14,17 @@ import { ThemeProvider, useTheme } from '@/theme/ThemeContext';
 function RootContent() {
   const { mode } = useTheme();
   useKeepAwake('home-hub-dedicated-tablet');
+
+  useEffect(() => {
+    const hideSystemBars = () => {
+      void ExpoDedicatedDevice.hideSystemBars().catch(() => undefined);
+    };
+    hideSystemBars();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') hideSystemBars();
+    });
+    return () => subscription.remove();
+  }, []);
 
   return (
     <DatabaseProvider>

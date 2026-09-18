@@ -26,4 +26,10 @@ describe('dedicated tablet native configuration', () => {
     expect(nativeModule).toContain('isIgnoringBatteryOptimizations');
     expect(nativeModule).toContain('if (!devicePolicyManager.isLockTaskPermitted');
   });
+
+  test('uses immersive-sticky flags to hide both Android system bars', () => {
+    expect(nativeModule).toContain('SYSTEM_UI_FLAG_IMMERSIVE_STICKY');
+    expect(nativeModule).toContain('SYSTEM_UI_FLAG_FULLSCREEN');
+    expect(nativeModule).toContain('SYSTEM_UI_FLAG_HIDE_NAVIGATION');
+  });
 });

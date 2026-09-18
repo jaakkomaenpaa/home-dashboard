@@ -12,6 +12,7 @@ declare class DedicatedDeviceModule extends NativeModule {
   openHomeSettings(): Promise<void>;
   openBatteryOptimizationSettings(): Promise<void>;
   startLockTaskIfPermitted(): Promise<void>;
+  hideSystemBars(): Promise<void>;
 }
 
 export default requireNativeModule<DedicatedDeviceModule>('ExpoDedicatedDevice');
