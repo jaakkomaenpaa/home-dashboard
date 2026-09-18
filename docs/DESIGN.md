@@ -41,7 +41,7 @@ Avoid the common “vibe-coded” aesthetic:
 
 ## Theme
 
-Support dark and light.
+Support dark and light. Dark is the default theme on application startup.
 
 Dark theme baseline:
 

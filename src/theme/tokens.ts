@@ -1,5 +1,7 @@
 export type ThemeMode = 'dark' | 'light';
 
+export const DEFAULT_THEME_MODE: ThemeMode = 'dark';
+
 export type ThemeTokens = {
   background: string;
   panel: string;

@@ -1,7 +1,6 @@
 import { createContext, PropsWithChildren, useContext, useMemo, useState } from 'react';
-import { useColorScheme } from 'react-native';
 
-import { darkTheme, lightTheme, ThemeMode, ThemeTokens } from './tokens';
+import { darkTheme, DEFAULT_THEME_MODE, lightTheme, ThemeMode, ThemeTokens } from './tokens';
 
 type ThemeContextValue = {
   mode: ThemeMode;
@@ -12,8 +11,7 @@ type ThemeContextValue = {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const systemColorScheme = useColorScheme();
-  const [mode, setMode] = useState<ThemeMode>(systemColorScheme === 'light' ? 'light' : 'dark');
+  const [mode, setMode] = useState<ThemeMode>(DEFAULT_THEME_MODE);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
