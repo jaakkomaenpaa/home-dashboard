@@ -6,7 +6,8 @@ describe('transit map', () => {
     const html = buildTransitMapHtml([transitStop]);
     expect(html).toContain("L.map('map')");
     expect(html).toContain('tile.openstreetmap.org');
-    expect(html).toContain('filter:brightness');
+    expect(html).toContain('invert(.92)');
+    expect(html).toContain('hue-rotate(175deg)');
     expect(html).toContain(transitStop.name);
     expect(html).toContain('OpenStreetMap contributors');
     expect(html).not.toContain('apikey');
