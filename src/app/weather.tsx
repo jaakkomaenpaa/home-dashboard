@@ -52,7 +52,7 @@ export default function WeatherScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.screen} style={{ backgroundColor: theme.background }}>
+    <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <View style={styles.pageHeader}>
         <View>
           <Text style={[styles.pageTitle, { color: theme.textPrimary }]}>Weather</Text>
@@ -168,33 +168,6 @@ export default function WeatherScreen() {
                 </View>
               </ScrollView>
             </Panel>
-            <Panel icon="information" title="Additional information">
-              <View style={styles.additionalGrid}>
-                <Metric
-                  icon="weather-pouring"
-                  label="Precipitation"
-                  value={formatPercent(snapshot.forecast.current.precipitationProbabilityPercent)}
-                />
-                <Metric
-                  icon="water-percent"
-                  label="Humidity"
-                  value={formatPercent(snapshot.forecast.current.relativeHumidityPercent)}
-                />
-                <Metric
-                  icon="weather-windy"
-                  label="Wind"
-                  value={formatWind(
-                    snapshot.forecast.current.windSpeedMetersPerSecond,
-                    snapshot.forecast.current.windDirectionDegrees,
-                  )}
-                />
-                <Metric
-                  icon="clock-outline"
-                  label="Last updated"
-                  value={new Date(snapshot.forecast.fetchedAt).toLocaleString()}
-                />
-              </View>
-            </Panel>
           </View>
           <View style={styles.secondaryColumn}>
             <Panel icon="weather-pouring" title="Precipitation radar">
@@ -240,27 +213,29 @@ export default function WeatherScreen() {
               </Text>
             </Panel>
             <Panel icon="calendar-blank-outline" title="Next days">
-              {snapshot.forecast.daily.map((day) => (
-                <View key={day.date} style={[styles.dayRow, { borderColor: theme.border }]}>
-                  <View style={styles.dayDescription}>
-                    <Text style={[styles.dayTitle, { color: theme.textPrimary }]}>
-                      {formatForecastDate(day.date)}
+              <View>
+                {snapshot.forecast.daily.map((day) => (
+                  <View key={day.date} style={[styles.dayRow, { borderColor: theme.border }]}>
+                    <View style={styles.dayDescription}>
+                      <Text style={[styles.dayTitle, { color: theme.textPrimary }]}>
+                        {formatForecastDate(day.date)}
+                      </Text>
+                    </View>
+                    <MaterialCommunityIcons
+                      color={getWeatherIconColor(day.conditionCode)}
+                      name={getWeatherIcon(day.conditionCode)}
+                      size={22}
+                    />
+                    <Text style={[styles.dayPrecipitation, { color: theme.accent }]}>
+                      {formatPercent(day.precipitationProbabilityPercent)}
+                    </Text>
+                    <Text style={[styles.dayTemperature, { color: theme.textPrimary }]}>
+                      {formatTemperature(day.maximumTemperatureCelsius)} /{' '}
+                      {formatTemperature(day.minimumTemperatureCelsius)}
                     </Text>
                   </View>
-                  <MaterialCommunityIcons
-                    color={getWeatherIconColor(day.conditionCode)}
-                    name={getWeatherIcon(day.conditionCode)}
-                    size={25}
-                  />
-                  <Text style={{ color: theme.accent }}>
-                    {formatPercent(day.precipitationProbabilityPercent)}
-                  </Text>
-                  <Text style={[styles.dayTemperature, { color: theme.textPrimary }]}>
-                    {formatTemperature(day.maximumTemperatureCelsius)} /{' '}
-                    {formatTemperature(day.minimumTemperatureCelsius)}
-                  </Text>
-                </View>
-              ))}
+                ))}
+              </View>
               {snapshot.forecast.daily[0] !== undefined && (
                 <Text style={{ color: theme.textSecondary }}>
                   Sunrise {formatClock(snapshot.forecast.daily[0].sunrise)} · Sunset{' '}
@@ -268,27 +243,6 @@ export default function WeatherScreen() {
                 </Text>
               )}
             </Panel>
-            <View
-              style={[
-                styles.sourcePanel,
-                { backgroundColor: theme.panel, borderColor: theme.border },
-              ]}
-            >
-              <MaterialCommunityIcons
-                color={theme.textSecondary}
-                name="weather-cloudy-alert"
-                size={28}
-              />
-              <View style={styles.currentText}>
-                <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>
-                  Weather data from Open-Meteo
-                </Text>
-                <Text style={{ color: theme.textSecondary }}>
-                  If the connection fails, the last successful forecast is shown with a stale
-                  indicator.
-                </Text>
-              </View>
-            </View>
           </View>
         </View>
       )}
@@ -391,7 +345,7 @@ export default function WeatherScreen() {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </View>
   );
 }
 
@@ -479,48 +433,49 @@ function getWeatherIconColor(code: number): string {
 }
 
 const styles = StyleSheet.create({
-  screen: { minHeight: 752, gap: 14, padding: 22 },
+  screen: { flex: 1, gap: 12, padding: 18 },
   pageHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  pageTitle: { fontSize: 30, fontWeight: '700' },
-  subtitle: { fontSize: 16, marginTop: 5 },
+  pageTitle: { fontSize: 28, fontWeight: '700' },
+  subtitle: { fontSize: 14, marginTop: 3 },
   refreshButton: {
     borderRadius: 7,
     borderWidth: 1,
     justifyContent: 'center',
-    minHeight: 48,
-    paddingHorizontal: 18,
+    minHeight: 44,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  columns: { flexDirection: 'row', gap: 14 },
-  primaryColumn: { flex: 1.5, gap: 14 },
-  secondaryColumn: { flex: 1 },
-  panel: { borderRadius: 10, borderWidth: 1, gap: 12, padding: 16 },
+  columns: { flex: 1, flexDirection: 'row', gap: 12 },
+  primaryColumn: { flex: 1.5, gap: 12 },
+  secondaryColumn: { flex: 1, gap: 12 },
+  panel: { borderRadius: 10, borderWidth: 1, gap: 10, padding: 14 },
   panelHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  panelTitle: { fontSize: 19, fontWeight: '700' },
-  currentRow: { alignItems: 'center', flexDirection: 'row', gap: 22 },
-  temperature: { fontSize: 54, fontWeight: '700' },
+  panelTitle: { fontSize: 18, fontWeight: '700' },
+  currentRow: { alignItems: 'center', flexDirection: 'row', gap: 18 },
+  temperature: { fontSize: 48, fontWeight: '700' },
   currentText: { flex: 1, gap: 5 },
   condition: { fontSize: 21, fontWeight: '700' },
-  metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  metric: { width: '31%', minHeight: 45, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  metrics: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 7 },
+  metric: { width: '31%', minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 8 },
   metricLabel: { fontSize: 11, fontWeight: '600' },
   metricValue: { fontSize: 15, fontWeight: '600', marginTop: 3 },
   hourlyRow: { flexDirection: 'row', gap: 8 },
   hourCard: {
     borderRadius: 7,
-    gap: 6,
-    minHeight: 146,
-    padding: 10,
-    width: 96,
+    gap: 4,
+    minHeight: 128,
+    padding: 8,
+    width: 88,
     alignItems: 'center',
   },
   hourTemperature: { fontSize: 20, fontWeight: '700' },
-  dayRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 12, minHeight: 43 },
+  dayRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 9, minHeight: 31 },
   dayDescription: { flex: 1 },
-  dayTitle: { fontWeight: '700' },
-  dayTemperature: { fontWeight: '700', minWidth: 72, textAlign: 'right' },
+  dayTitle: { fontSize: 13, fontWeight: '700' },
+  dayPrecipitation: { fontSize: 12, minWidth: 32, textAlign: 'right' },
+  dayTemperature: { fontSize: 13, fontWeight: '700', minWidth: 68, textAlign: 'right' },
   precipitationChart: {
     height: 180,
     borderRadius: 8,
@@ -534,8 +489,6 @@ const styles = StyleSheet.create({
   precipitationBarArea: { flex: 1, width: '70%', justifyContent: 'flex-end' },
   precipitationBar: { width: '100%', borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   chartTime: { fontSize: 10, marginTop: 5 },
-  additionalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  sourcePanel: { borderRadius: 10, borderWidth: 1, padding: 16, flexDirection: 'row', gap: 12 },
   searchRow: { flexDirection: 'row', gap: 8 },
   searchInput: { borderRadius: 7, borderWidth: 1, flex: 1, minHeight: 48, paddingHorizontal: 12 },
   searchButton: {
