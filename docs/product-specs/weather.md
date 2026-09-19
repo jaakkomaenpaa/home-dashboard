@@ -79,10 +79,12 @@ Show:
 - sunrise/sunset;
 - provider attribution where required.
 
-Radar is optional/provider-dependent.
-
-Radar is not included in v1 because the selected forecast API does not provide
-a straightforward radar layer and radar is optional.
+Radar is provided by RainViewer's public weather-map API. The weather page embeds
+an interactive Leaflet map in an Android WebView, with OpenStreetMap base tiles,
+the latest RainViewer precipitation layer, and a marker for the configured weather
+location. This separation is necessary because Open-Meteo supplies forecast data
+but does not supply radar imagery. If radar metadata or web content cannot load,
+the UI falls back to the hourly precipitation-probability chart.
 
 ## Units
 

@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useDatabase } from '@/db/DatabaseContext';
@@ -9,7 +9,9 @@ import {
   formatTemperature,
   futureHours,
 } from '@/features/weather/WeatherOverviewWidget';
+import { RadarMap } from '@/features/weather/RadarMap';
 import { useWeather } from '@/features/weather/useWeather';
+import { getLatestRadarFrame, RadarFrame } from '@/integrations/weather/RainViewerClient';
 import { useTheme } from '@/theme/ThemeContext';
 
 export default function WeatherScreen() {
@@ -21,6 +23,19 @@ export default function WeatherScreen() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [radarFrame, setRadarFrame] = useState<RadarFrame | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    void getLatestRadarFrame()
+      .then((frame) => {
+        if (isMounted) setRadarFrame(frame);
+      })
+      .catch(() => undefined);
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const searchLocations = async () => {
     setIsSearching(true);
@@ -67,7 +82,7 @@ export default function WeatherScreen() {
             <Panel icon="map-marker" title={snapshot.forecast.location.label}>
               <View style={styles.currentRow}>
                 <MaterialCommunityIcons
-                  color={theme.textPrimary}
+                  color={getWeatherIconColor(snapshot.forecast.current.conditionCode)}
                   name={getWeatherIcon(snapshot.forecast.current.conditionCode)}
                   size={82}
                 />
@@ -135,7 +150,7 @@ export default function WeatherScreen() {
                           {hour.time.slice(11, 16)}
                         </Text>
                         <MaterialCommunityIcons
-                          color={theme.textPrimary}
+                          color={getWeatherIconColor(hour.conditionCode)}
                           name={getWeatherIcon(hour.conditionCode)}
                           size={30}
                         />
@@ -182,34 +197,46 @@ export default function WeatherScreen() {
             </Panel>
           </View>
           <View style={styles.secondaryColumn}>
-            <Panel icon="weather-pouring" title="Precipitation outlook">
-              <View style={[styles.precipitationChart, { backgroundColor: theme.panelMuted }]}>
-                {futureHours(snapshot.forecast.hourly, snapshot.forecast.current.time)
-                  .slice(0, 12)
-                  .map((hour) => {
-                    const probability = hour.precipitationProbabilityPercent ?? 0;
-                    return (
-                      <View key={hour.time} style={styles.precipitationColumn}>
-                        <View style={styles.precipitationBarArea}>
-                          <View
-                            style={[
-                              styles.precipitationBar,
-                              {
-                                backgroundColor: theme.accent,
-                                height: `${Math.max(5, probability)}%`,
-                              },
-                            ]}
-                          />
+            <Panel icon="weather-pouring" title="Precipitation radar">
+              {radarFrame !== null ? (
+                <RadarMap
+                  frame={radarFrame}
+                  latitude={snapshot.forecast.location.latitude}
+                  locationLabel={snapshot.forecast.location.label}
+                  longitude={snapshot.forecast.location.longitude}
+                />
+              ) : (
+                <View style={[styles.precipitationChart, { backgroundColor: theme.panelMuted }]}>
+                  {futureHours(snapshot.forecast.hourly, snapshot.forecast.current.time)
+                    .slice(0, 12)
+                    .map((hour) => {
+                      const probability = hour.precipitationProbabilityPercent ?? 0;
+                      return (
+                        <View key={hour.time} style={styles.precipitationColumn}>
+                          <View style={styles.precipitationBarArea}>
+                            <View
+                              style={[
+                                styles.precipitationBar,
+                                {
+                                  backgroundColor: theme.accent,
+                                  height: `${Math.max(5, probability)}%`,
+                                },
+                              ]}
+                            />
+                          </View>
+                          <Text style={[styles.chartTime, { color: theme.textSecondary }]}>
+                            {hour.time.slice(11, 13)}
+                          </Text>
                         </View>
-                        <Text style={[styles.chartTime, { color: theme.textSecondary }]}>
-                          {hour.time.slice(11, 13)}
-                        </Text>
-                      </View>
-                    );
-                  })}
-              </View>
-              <Text style={{ color: theme.textSecondary }}>
-                Hourly precipitation probability for the next 12 hours
+                      );
+                    })}
+                </View>
+              )}
+              <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
+                Radar © RainViewer
+                {radarFrame === null
+                  ? ' · Loading radar…'
+                  : ` · ${radarFrame.generatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
               </Text>
             </Panel>
             <Panel icon="calendar-blank-outline" title="Next days">
@@ -221,7 +248,7 @@ export default function WeatherScreen() {
                     </Text>
                   </View>
                   <MaterialCommunityIcons
-                    color={theme.textPrimary}
+                    color={getWeatherIconColor(day.conditionCode)}
                     name={getWeatherIcon(day.conditionCode)}
                     size={25}
                   />
@@ -425,11 +452,10 @@ function formatClock(value: string | null): string {
   return value === null ? '—' : value.slice(11, 16);
 }
 function formatForecastDate(value: string): string {
-  return new Date(`${value}T12:00:00`).toLocaleDateString([], {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
+  const [year, month, day] = value.split('-').map(Number);
+  if (year === undefined || month === undefined || day === undefined) return value;
+  const weekday = new Date(year, month - 1, day, 12).toLocaleDateString('en', { weekday: 'short' });
+  return `${weekday} ${day}.${month}.`;
 }
 function getWeatherIcon(code: number): React.ComponentProps<typeof MaterialCommunityIcons>['name'] {
   if (code === 0) return 'weather-sunny';
@@ -440,6 +466,16 @@ function getWeatherIcon(code: number): React.ComponentProps<typeof MaterialCommu
   if (code >= 80 && code <= 82) return 'weather-pouring';
   if (code >= 95) return 'weather-lightning-rainy';
   return 'weather-cloudy';
+}
+function getWeatherIconColor(code: number): string {
+  if (code === 0) return '#ffd54f';
+  if (code <= 2) return '#ffd54f';
+  if (code === 3 || code === 45 || code === 48) return '#a9bad0';
+  if (code >= 51 && code <= 67) return '#61b5ff';
+  if (code >= 71 && code <= 77) return '#d8efff';
+  if (code >= 80 && code <= 82) return '#4aa7ff';
+  if (code >= 95) return '#b78cff';
+  return '#a9bad0';
 }
 
 const styles = StyleSheet.create({
@@ -481,7 +517,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   hourTemperature: { fontSize: 20, fontWeight: '700' },
-  dayRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 12, minHeight: 54 },
+  dayRow: { alignItems: 'center', borderTopWidth: 1, flexDirection: 'row', gap: 12, minHeight: 43 },
   dayDescription: { flex: 1 },
   dayTitle: { fontWeight: '700' },
   dayTemperature: { fontWeight: '700', minWidth: 72, textAlign: 'right' },
