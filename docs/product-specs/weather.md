@@ -79,12 +79,24 @@ Show:
 - sunrise/sunset;
 - provider attribution where required.
 
-Radar is provided by RainViewer's public weather-map API. The weather page embeds
-an interactive Leaflet map in an Android WebView, with OpenStreetMap base tiles,
-the latest RainViewer precipitation layer, and a marker for the configured weather
-location. This separation is necessary because Open-Meteo supplies forecast data
-but does not supply radar imagery. If radar metadata or web content cannot load,
-the UI falls back to the hourly precipitation-probability chart.
+The main precipitation panel shows the latest observed RainViewer radar frame on
+an interactive Leaflet map with OpenStreetMap base tiles. This current-radar view
+does not consume Tomorrow.io quota.
+
+An on-demand forecast-details modal uses Tomorrow.io precipitation tiles. It has
+a stepped timeline from the current time through the following six hours at
+30-minute intervals. A frame is requested only when the user releases the slider
+on a time not yet viewed. Each frame is one georeferenced zoom-level 3 image tile
+containing the configured location, rendered as a Leaflet image overlay; this
+preserves map alignment while limiting each frame to one provider request. The
+Update action starts a fresh timeline and invalidates the in-session layer cache.
+
+`EXPO_PUBLIC_TOMORROW_IO_API_KEY` configures forecast access and is embedded in
+the client build. The app locally records forecast requests in SQLite and displays
+estimated remaining free-plan hourly and daily allowances. These values are an
+estimate for this tablet, not authoritative provider account usage, because the
+free tile response does not expose account quota totals. Without a key, forecast
+details are disabled while current RainViewer radar remains available.
 
 ## Units
 

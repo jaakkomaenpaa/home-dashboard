@@ -1,9 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useDatabase } from '@/db/DatabaseContext';
+import { SettingsRepository } from '@/db/repositories/SettingsRepository';
 import { WeatherLocation } from '@/domain/weather/types';
+import { ForecastMap } from '@/features/weather/ForecastMap';
+import { parseForecastUsage, summarizeForecastUsage } from '@/features/weather/forecastUsage';
 import {
   formatPercent,
   formatTemperature,
@@ -11,11 +14,12 @@ import {
 } from '@/features/weather/WeatherOverviewWidget';
 import { RadarMap } from '@/features/weather/RadarMap';
 import { useWeather } from '@/features/weather/useWeather';
-import { getLatestRadarFrame, RadarFrame } from '@/integrations/weather/RainViewerClient';
+import { TOMORROW_IO_API_KEY } from '@/integrations/weather/config';
 import { useTheme } from '@/theme/ThemeContext';
 
 export default function WeatherScreen() {
   const database = useDatabase();
+  const settingsRepository = useMemo(() => new SettingsRepository(database), [database]);
   const { theme } = useTheme();
   const { service, snapshot, isLoading, error, refresh, selectLocation } = useWeather(database);
   const [locationQuery, setLocationQuery] = useState('');
@@ -23,19 +27,39 @@ export default function WeatherScreen() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [radarFrame, setRadarFrame] = useState<RadarFrame | null>(null);
+  const [isForecastOpen, setIsForecastOpen] = useState(false);
+  const [forecastVersion, setForecastVersion] = useState(0);
+  const [forecastStartTime, setForecastStartTime] = useState(() =>
+    startOfCurrentMinute(new Date()),
+  );
+  const [forecastUsage, setForecastUsage] = useState<Date[]>([]);
 
   useEffect(() => {
     let isMounted = true;
-    void getLatestRadarFrame()
-      .then((frame) => {
-        if (isMounted) setRadarFrame(frame);
-      })
-      .catch(() => undefined);
+    void settingsRepository.get('weather.tomorrowIoRequestTimes').then((setting) => {
+      if (isMounted) setForecastUsage(parseForecastUsage(setting?.value));
+    });
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [settingsRepository]);
+
+  const usageSummary = summarizeForecastUsage(forecastUsage);
+  const recordForecastRequest = (requestedAt: Date) => {
+    setForecastUsage((currentUsage) => {
+      const cutoff = requestedAt.getTime() - 24 * 60 * 60 * 1000;
+      const nextUsage = [...currentUsage.filter((value) => value.getTime() >= cutoff), requestedAt];
+      void settingsRepository.set(
+        'weather.tomorrowIoRequestTimes',
+        nextUsage.map((value) => value.toISOString()),
+      );
+      return nextUsage;
+    });
+  };
+  const updateForecast = () => {
+    setForecastStartTime(startOfCurrentMinute(new Date()));
+    setForecastVersion((value) => value + 1);
+  };
 
   const searchLocations = async () => {
     setIsSearching(true);
@@ -170,47 +194,32 @@ export default function WeatherScreen() {
             </Panel>
           </View>
           <View style={styles.secondaryColumn}>
-            <Panel icon="weather-pouring" title="Precipitation radar">
-              {radarFrame !== null ? (
-                <RadarMap
-                  frame={radarFrame}
-                  latitude={snapshot.forecast.location.latitude}
-                  locationLabel={snapshot.forecast.location.label}
-                  longitude={snapshot.forecast.location.longitude}
-                />
-              ) : (
-                <View style={[styles.precipitationChart, { backgroundColor: theme.panelMuted }]}>
-                  {futureHours(snapshot.forecast.hourly, snapshot.forecast.current.time)
-                    .slice(0, 12)
-                    .map((hour) => {
-                      const probability = hour.precipitationProbabilityPercent ?? 0;
-                      return (
-                        <View key={hour.time} style={styles.precipitationColumn}>
-                          <View style={styles.precipitationBarArea}>
-                            <View
-                              style={[
-                                styles.precipitationBar,
-                                {
-                                  backgroundColor: theme.accent,
-                                  height: `${Math.max(5, probability)}%`,
-                                },
-                              ]}
-                            />
-                          </View>
-                          <Text style={[styles.chartTime, { color: theme.textSecondary }]}>
-                            {hour.time.slice(11, 13)}
-                          </Text>
-                        </View>
-                      );
-                    })}
-                </View>
-              )}
-              <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
-                Radar © RainViewer
-                {radarFrame === null
-                  ? ' · Loading radar…'
-                  : ` · ${radarFrame.generatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`}
-              </Text>
+            <Panel icon="weather-pouring" title="Current precipitation">
+              <RadarMap
+                latitude={snapshot.forecast.location.latitude}
+                locationLabel={snapshot.forecast.location.label}
+                longitude={snapshot.forecast.location.longitude}
+              />
+              <View style={styles.radarFooter}>
+                <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
+                  Current radar by RainViewer
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={TOMORROW_IO_API_KEY === null}
+                  onPress={() => setIsForecastOpen(true)}
+                  style={[
+                    styles.detailsButton,
+                    { borderColor: theme.border },
+                    TOMORROW_IO_API_KEY === null && styles.disabled,
+                  ]}
+                >
+                  <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>
+                    Forecast details
+                  </Text>
+                  <MaterialCommunityIcons color={theme.textPrimary} name="open-in-new" size={17} />
+                </Pressable>
+              </View>
             </Panel>
             <Panel icon="calendar-blank-outline" title="Next days">
               <View>
@@ -345,6 +354,72 @@ export default function WeatherScreen() {
           </View>
         </View>
       </Modal>
+
+      {snapshot !== null && TOMORROW_IO_API_KEY !== null && (
+        <Modal
+          animationType="fade"
+          onRequestClose={() => setIsForecastOpen(false)}
+          transparent
+          visible={isForecastOpen}
+        >
+          <View style={styles.modalBackdrop}>
+            <View
+              style={[
+                styles.forecastModal,
+                { backgroundColor: theme.panel, borderColor: theme.border },
+              ]}
+            >
+              <View style={styles.modalHeader}>
+                <View>
+                  <Text style={[styles.modalTitle, { color: theme.textPrimary }]}>
+                    Precipitation forecast
+                  </Text>
+                  <Text style={{ color: theme.textSecondary }}>
+                    Drag the timeline to inspect the next six hours
+                  </Text>
+                </View>
+                <Pressable onPress={() => setIsForecastOpen(false)} style={styles.iconButton}>
+                  <MaterialCommunityIcons color={theme.textSecondary} name="close" size={24} />
+                </Pressable>
+              </View>
+              <ForecastMap
+                apiKey={TOMORROW_IO_API_KEY}
+                latitude={snapshot.forecast.location.latitude}
+                locationLabel={snapshot.forecast.location.label}
+                longitude={snapshot.forecast.location.longitude}
+                onRequest={() => recordForecastRequest(new Date())}
+                requestVersion={forecastVersion}
+                startTime={forecastStartTime}
+              />
+              <View style={styles.forecastFooter}>
+                <View>
+                  <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>
+                    Estimated allowance: {usageSummary.hourlyRemaining}/25 this hour ·{' '}
+                    {usageSummary.dailyRemaining}/500 today
+                  </Text>
+                  <Text style={{ color: theme.textSecondary, fontSize: 11 }}>
+                    Tracked on this tablet; provider totals may differ.
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={usageSummary.hourlyRemaining === 0 || usageSummary.dailyRemaining === 0}
+                  onPress={updateForecast}
+                  style={[
+                    styles.searchButton,
+                    { backgroundColor: theme.accent },
+                    (usageSummary.hourlyRemaining === 0 || usageSummary.dailyRemaining === 0) &&
+                      styles.disabled,
+                  ]}
+                >
+                  <MaterialCommunityIcons color="#ffffff" name="refresh" size={18} />
+                  <Text style={styles.buttonText}>Update</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -432,6 +507,12 @@ function getWeatherIconColor(code: number): string {
   return '#a9bad0';
 }
 
+function startOfCurrentMinute(value: Date): Date {
+  const result = new Date(value);
+  result.setSeconds(0, 0);
+  return result;
+}
+
 const styles = StyleSheet.create({
   screen: { flex: 1, gap: 12, padding: 18 },
   pageHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
@@ -476,24 +557,23 @@ const styles = StyleSheet.create({
   dayTitle: { fontSize: 13, fontWeight: '700' },
   dayPrecipitation: { fontSize: 12, minWidth: 32, textAlign: 'right' },
   dayTemperature: { fontSize: 13, fontWeight: '700', minWidth: 68, textAlign: 'right' },
-  precipitationChart: {
-    height: 180,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingTop: 12,
+  radarFooter: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+  detailsButton: {
+    alignItems: 'center',
+    borderRadius: 7,
+    borderWidth: 1,
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 5,
+    gap: 7,
+    minHeight: 40,
+    paddingHorizontal: 12,
   },
-  precipitationColumn: { flex: 1, height: '100%', alignItems: 'center' },
-  precipitationBarArea: { flex: 1, width: '70%', justifyContent: 'flex-end' },
-  precipitationBar: { width: '100%', borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-  chartTime: { fontSize: 10, marginTop: 5 },
   searchRow: { flexDirection: 'row', gap: 8 },
   searchInput: { borderRadius: 7, borderWidth: 1, flex: 1, minHeight: 48, paddingHorizontal: 12 },
   searchButton: {
     alignItems: 'center',
     borderRadius: 7,
+    flexDirection: 'row',
+    gap: 7,
     justifyContent: 'center',
     minHeight: 48,
     paddingHorizontal: 20,
@@ -516,6 +596,21 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 22,
     gap: 16,
+  },
+  forecastModal: {
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 14,
+    height: 650,
+    maxHeight: '94%',
+    maxWidth: '96%',
+    padding: 18,
+    width: 920,
+  },
+  forecastFooter: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
   },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   modalTitle: { fontSize: 23, fontWeight: '700', marginBottom: 3 },

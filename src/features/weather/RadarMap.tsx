@@ -1,43 +1,57 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
+import { buildCurrentRadarHtml } from '@/features/weather/buildCurrentRadarHtml';
+import { getLatestRadarFrame, RadarFrame } from '@/integrations/weather/RainViewerClient';
 import { useTheme } from '@/theme/ThemeContext';
-import { buildRadarMapHtml, RadarMapContent } from '@/features/weather/buildRadarMapHtml';
 
-type RadarMapProps = RadarMapContent;
+type RadarMapProps = { latitude: number; longitude: number; locationLabel: string };
 
-export function RadarMap({ frame, latitude, longitude, locationLabel }: RadarMapProps) {
+export function RadarMap({ latitude, longitude, locationLabel }: RadarMapProps) {
   const { theme } = useTheme();
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+  const [frame, setFrame] = useState<RadarFrame | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    void getLatestRadarFrame()
+      .then((nextFrame) => {
+        if (isMounted) setFrame(nextFrame);
+      })
+      .catch(() => {
+        if (isMounted) setError('Current radar could not be loaded.');
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const html = useMemo(
+    () =>
+      frame === null ? null : buildCurrentRadarHtml(frame, latitude, longitude, locationLabel),
+    [frame, latitude, locationLabel, longitude],
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: theme.panelMuted }]}>
-      <WebView
-        accessibilityLabel={`Precipitation radar for ${locationLabel}`}
-        domStorageEnabled
-        javaScriptEnabled
-        onError={() => {
-          setHasError(true);
-          setIsLoading(false);
-        }}
-        onLoadEnd={() => setIsLoading(false)}
-        originWhitelist={['https://*']}
-        setSupportMultipleWindows={false}
-        source={{ html: buildRadarMapHtml({ frame, latitude, longitude, locationLabel }) }}
-        style={styles.webView}
-      />
-      {isLoading && (
-        <View pointerEvents="none" style={styles.statusOverlay}>
-          <ActivityIndicator color={theme.accent} />
-          <Text style={{ color: theme.textSecondary }}>Loading radar map…</Text>
+      {html === null ? (
+        <View style={styles.status}>
+          {error === null && <ActivityIndicator color={theme.accent} />}
+          <Text style={{ color: error === null ? theme.textSecondary : theme.warning }}>
+            {error ?? 'Loading current radar…'}
+          </Text>
         </View>
-      )}
-      {hasError && (
-        <View pointerEvents="none" style={styles.statusOverlay}>
-          <Text style={{ color: theme.warning }}>Radar map could not be loaded.</Text>
-        </View>
+      ) : (
+        <WebView
+          accessibilityLabel={`Current precipitation radar for ${locationLabel}`}
+          domStorageEnabled
+          javaScriptEnabled
+          originWhitelist={['https://*']}
+          setSupportMultipleWindows={false}
+          source={{ html }}
+          style={styles.webView}
+        />
       )}
     </View>
   );
@@ -45,15 +59,6 @@ export function RadarMap({ frame, latitude, longitude, locationLabel }: RadarMap
 
 const styles = StyleSheet.create({
   container: { borderRadius: 8, height: 210, overflow: 'hidden' },
+  status: { alignItems: 'center', flex: 1, gap: 8, justifyContent: 'center' },
   webView: { backgroundColor: 'transparent', flex: 1 },
-  statusOverlay: {
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    alignItems: 'center',
-    gap: 8,
-    justifyContent: 'center',
-  },
 });

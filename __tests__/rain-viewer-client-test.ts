@@ -1,32 +1,31 @@
-import { getLatestRadarFrame, getMapTiles } from '@/integrations/weather/RainViewerClient';
+import { getLatestRadarFrame } from '@/integrations/weather/RainViewerClient';
 
 describe('RainViewer client', () => {
-  test('normalizes the newest past radar frame', async () => {
-    const fetchMock = jest.fn(async () => ({
+  it('returns the latest observed radar frame', async () => {
+    const fetchImplementation = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => ({
-        host: 'https://tiles.example',
+        host: 'https://tilecache.rainviewer.com',
         radar: {
           past: [
-            { time: 100, path: '/old' },
-            { time: 200, path: '/new' },
+            { path: '/v2/radar/first', time: 1_700_000_000 },
+            { path: '/v2/radar/latest', time: 1_700_000_600 },
           ],
         },
       }),
-    })) as unknown as typeof fetch;
-    await expect(getLatestRadarFrame(fetchMock)).resolves.toEqual({
-      host: 'https://tiles.example',
-      path: '/new',
-      generatedAt: new Date(200_000),
+    });
+
+    await expect(getLatestRadarFrame(fetchImplementation)).resolves.toEqual({
+      host: 'https://tilecache.rainviewer.com',
+      path: '/v2/radar/latest',
+      generatedAt: new Date(1_700_000_600_000),
     });
   });
 
-  test('produces a two-by-two tile grid and marker position', () => {
-    const map = getMapTiles(61.4978, 23.761, 7);
-    expect(map.tiles).toHaveLength(4);
-    expect(map.markerLeftPercent).toBeGreaterThanOrEqual(0);
-    expect(map.markerLeftPercent).toBeLessThanOrEqual(100);
-    expect(map.markerTopPercent).toBeGreaterThanOrEqual(0);
-    expect(map.markerTopPercent).toBeLessThanOrEqual(100);
+  it('rejects invalid metadata', async () => {
+    const fetchImplementation = jest.fn().mockResolvedValue({ ok: true, json: async () => ({}) });
+    await expect(getLatestRadarFrame(fetchImplementation)).rejects.toThrow(
+      'Radar metadata response is invalid',
+    );
   });
 });
