@@ -41,6 +41,50 @@ describe('DigitransitClient', () => {
       status: 429,
     });
   });
+
+  test('plans and normalizes journeys between saved stops', async () => {
+    const fetcher = jest.fn().mockResolvedValue(
+      response({
+        data: {
+          planConnection: {
+            edges: [
+              {
+                node: {
+                  start: '2026-09-19T12:00:00+03:00',
+                  end: '2026-09-19T12:24:00+03:00',
+                  duration: 1440,
+                  walkDistance: 420,
+                  legs: [
+                    {
+                      mode: 'BUS',
+                      distance: 6800,
+                      start: { scheduledTime: '2026-09-19T12:02:00+03:00' },
+                      end: { scheduledTime: '2026-09-19T12:20:00+03:00' },
+                      from: { name: 'Keskustori' },
+                      to: { name: 'Hervanta' },
+                      trip: { routeShortName: '3', tripHeadsign: 'Hervanta' },
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        },
+      }),
+    );
+    const client = new DigitransitClient(fetcher);
+    const destination = { ...transitStop, id: 'tampere:2', name: 'Hervanta' };
+
+    const journeys = await client.planJourney(transitStop, destination, 'private-key');
+
+    expect(journeys).toHaveLength(1);
+    expect(journeys[0]).toMatchObject({ durationSeconds: 1440, walkDistanceMeters: 420 });
+    expect(journeys[0]?.legs[0]).toMatchObject({ routeShortName: '3', headsign: 'Hervanta' });
+    const request = fetcher.mock.calls[0]?.[1] as RequestInit;
+    expect(request.body).toContain('planConnection');
+    expect(request.body).toContain(transitStop.name);
+    expect(request.body).toContain('Hervanta');
+  });
 });
 
 function response(payload: unknown, status = 200): Response {

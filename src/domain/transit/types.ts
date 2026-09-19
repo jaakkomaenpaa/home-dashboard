@@ -55,3 +55,23 @@ export type TransitSnapshot = {
   isStale: boolean;
   lastError: string | null;
 };
+
+export type JourneyLeg = {
+  mode: string;
+  fromName: string;
+  toName: string;
+  startTime: string;
+  endTime: string;
+  distanceMeters: number;
+  routeShortName: string | null;
+  headsign: string | null;
+};
+
+export type JourneyItinerary = {
+  id: string;
+  startTime: string;
+  endTime: string;
+  durationSeconds: number;
+  walkDistanceMeters: number;
+  legs: JourneyLeg[];
+};

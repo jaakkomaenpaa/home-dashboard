@@ -1,4 +1,4 @@
-import { TransitBoard, TransitStop } from '@/domain/transit/types';
+import { JourneyItinerary, JourneyLeg, TransitBoard, TransitStop } from '@/domain/transit/types';
 
 import { normalizeDepartures, normalizeStopSearch } from './normalization';
 
@@ -74,9 +74,40 @@ export class DigitransitClient {
     return normalizeDepartures(payload, stops, this.getCurrentDate().toISOString());
   }
 
+  public async planJourney(
+    origin: TransitStop,
+    destination: TransitStop,
+    apiKey: string,
+  ): Promise<JourneyItinerary[]> {
+    const payload = await this.request(
+      `query JourneyPlan {
+        planConnection(
+          origin: {location: {coordinate: {latitude: ${origin.latitude}, longitude: ${origin.longitude}}}, label: ${JSON.stringify(origin.name)}}
+          destination: {location: {coordinate: {latitude: ${destination.latitude}, longitude: ${destination.longitude}}}, label: ${JSON.stringify(destination.name)}}
+          first: 3
+        ) {
+          edges { node {
+            start end duration walkDistance
+            legs {
+              mode distance
+              start { scheduledTime }
+              end { scheduledTime }
+              from { name }
+              to { name }
+              trip { routeShortName tripHeadsign }
+            }
+          } }
+        }
+      }`,
+      {},
+      apiKey,
+    );
+    return normalizeJourneys(payload);
+  }
+
   private async request(
     query: string,
-    variables: Record<string, string>,
+    variables: Record<string, unknown>,
     apiKey: string,
   ): Promise<unknown> {
     let response: Response;
@@ -106,4 +137,75 @@ export class DigitransitClient {
     }
     return response.json() as Promise<unknown>;
   }
+}
+
+function normalizeJourneys(payload: unknown): JourneyItinerary[] {
+  const root = asRecord(payload);
+  const data = asRecord(root?.data);
+  const connection = asRecord(data?.planConnection);
+  if (!Array.isArray(connection?.edges)) return [];
+  return connection.edges.flatMap((edge, itineraryIndex) => {
+    const node = asRecord(asRecord(edge)?.node);
+    if (node === null || typeof node.start !== 'string' || typeof node.end !== 'string') return [];
+    const legs = Array.isArray(node.legs)
+      ? node.legs.flatMap((leg): JourneyLeg[] => {
+          const value = asRecord(leg);
+          const start = asRecord(value?.start);
+          const end = asRecord(value?.end);
+          if (
+            value === null ||
+            typeof value.mode !== 'string' ||
+            typeof start?.scheduledTime !== 'string' ||
+            typeof end?.scheduledTime !== 'string'
+          )
+            return [];
+          const trip = asRecord(value.trip);
+          return [
+            {
+              mode: value.mode,
+              fromName: stringValue(asRecord(value.from)?.name, 'Origin'),
+              toName: stringValue(asRecord(value.to)?.name, 'Destination'),
+              startTime: start.scheduledTime,
+              endTime: end.scheduledTime,
+              distanceMeters: numberValue(value.distance),
+              routeShortName: nullableString(trip?.routeShortName),
+              headsign: nullableString(trip?.tripHeadsign),
+            },
+          ];
+        })
+      : [];
+    return [
+      {
+        id: `${node.start}:${node.end}:${itineraryIndex}`,
+        startTime: node.start,
+        endTime: node.end,
+        durationSeconds: durationSeconds(node.duration, node.start, node.end),
+        walkDistanceMeters: numberValue(node.walkDistance),
+        legs,
+      },
+    ];
+  });
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+function nullableString(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+function stringValue(value: unknown, fallback: string): string {
+  return typeof value === 'string' && value.length > 0 ? value : fallback;
+}
+function numberValue(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+function durationSeconds(value: unknown, start: string, end: string): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const parsed =
+    typeof value === 'string' ? /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(value) : null;
+  if (parsed !== null)
+    return Number(parsed[1] ?? 0) * 3600 + Number(parsed[2] ?? 0) * 60 + Number(parsed[3] ?? 0);
+  return Math.max(0, (new Date(end).getTime() - new Date(start).getTime()) / 1000);
 }

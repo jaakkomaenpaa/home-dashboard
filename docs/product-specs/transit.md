@@ -69,7 +69,18 @@ Provide:
 - useful departure details on tap;
 - service alerts/notices where provider supports them.
 
-Map and journey planner are not required for v1.
+The detail page additionally provides:
+
+- an interactive Leaflet map using keyless OpenStreetMap tiles, locally darkened to match the app,
+  and markers for selected stops; map gestures temporarily take control from the surrounding page
+  scroll view so panning and zooming remain reliable;
+- journey planning between two selected stops through the Digitransit Routing v2
+  `planConnection` query;
+- up to three summarized journey alternatives with departure, arrival, duration, and route legs.
+
+The first journey-planner implementation intentionally uses saved stops as endpoints. Address
+geocoding and device-location permission are not required, which keeps journey planning useful on
+the dedicated wall tablet without adding another location-data flow.
 
 ## Refresh
 
