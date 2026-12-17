@@ -1,6 +1,11 @@
 import { TransitRepository } from '@/db/repositories/TransitRepository';
 import { SettingsRepository } from '@/db/repositories/SettingsRepository';
-import { JourneyItinerary, TransitSnapshot, TransitStop } from '@/domain/transit/types';
+import {
+  JourneyItinerary,
+  TransitRouteShape,
+  TransitSnapshot,
+  TransitStop,
+} from '@/domain/transit/types';
 import { DIGITRANSIT_API_KEY } from '@/integrations/transit/config';
 import { DigitransitClient } from '@/integrations/transit/DigitransitClient';
 import { SecureStorage } from '@/security/SecureStorage';
@@ -51,6 +56,10 @@ export class TransitService {
   ): Promise<JourneyItinerary[]> {
     if (origin.id === destination.id) throw new Error('Choose two different stops');
     return this.client.planJourney(origin, destination, await this.requireApiKey());
+  }
+
+  public async getTripRoute(tripId: string): Promise<TransitRouteShape> {
+    return this.client.fetchTripRoute(tripId, await this.requireApiKey());
   }
 
   public async load(forceRefresh = false): Promise<TransitSnapshot> {

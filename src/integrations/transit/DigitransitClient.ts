@@ -1,4 +1,10 @@
-import { JourneyItinerary, JourneyLeg, TransitBoard, TransitStop } from '@/domain/transit/types';
+import {
+  JourneyItinerary,
+  JourneyLeg,
+  TransitBoard,
+  TransitRouteShape,
+  TransitStop,
+} from '@/domain/transit/types';
 
 import { normalizeDepartures, normalizeStopSearch } from './normalization';
 
@@ -105,6 +111,20 @@ export class DigitransitClient {
     return normalizeJourneys(payload);
   }
 
+  public async fetchTripRoute(tripId: string, apiKey: string): Promise<TransitRouteShape> {
+    const payload = await this.request(
+      `query TripRoute($id: String!) {
+        trip(id: $id) {
+          geometry
+          stops { gtfsId name code lat lon }
+        }
+      }`,
+      { id: tripId },
+      apiKey,
+    );
+    return normalizeTripRoute(payload, tripId);
+  }
+
   private async request(
     query: string,
     variables: Record<string, unknown>,
@@ -135,7 +155,18 @@ export class DigitransitClient {
         response.status,
       );
     }
-    return response.json() as Promise<unknown>;
+    const payload = (await response.json()) as unknown;
+    const errors = asRecord(payload)?.errors;
+    if (Array.isArray(errors) && errors.length > 0) {
+      const firstMessage = asRecord(errors[0])?.message;
+      throw new TransitApiError(
+        typeof firstMessage === 'string'
+          ? `Digitransit query failed: ${firstMessage}`
+          : 'Digitransit query failed',
+        false,
+      );
+    }
+    return payload;
   }
 }
 
@@ -185,6 +216,42 @@ function normalizeJourneys(payload: unknown): JourneyItinerary[] {
       },
     ];
   });
+}
+
+function normalizeTripRoute(payload: unknown, tripId: string): TransitRouteShape {
+  const trip = asRecord(asRecord(asRecord(payload)?.data)?.trip);
+  if (trip === null) throw new TransitApiError('The selected trip route was not found', false);
+  const points = Array.isArray(trip.geometry)
+    ? trip.geometry.flatMap((point) => {
+        return Array.isArray(point) && typeof point[0] === 'number' && typeof point[1] === 'number'
+          ? [{ latitude: point[1], longitude: point[0] }]
+          : [];
+      })
+    : [];
+  const stops = Array.isArray(trip.stops)
+    ? trip.stops.flatMap((stop) => {
+        const value = asRecord(stop);
+        if (
+          typeof value?.gtfsId !== 'string' ||
+          typeof value.name !== 'string' ||
+          typeof value.lat !== 'number' ||
+          typeof value.lon !== 'number'
+        )
+          return [];
+        return [
+          {
+            id: value.gtfsId,
+            name: value.name,
+            code: nullableString(value.code),
+            latitude: value.lat,
+            longitude: value.lon,
+          },
+        ];
+      })
+    : [];
+  if (points.length < 2)
+    throw new TransitApiError('The selected trip has no route geometry', false);
+  return { tripId, points, stops };
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {

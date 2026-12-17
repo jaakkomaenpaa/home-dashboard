@@ -85,6 +85,53 @@ describe('DigitransitClient', () => {
     expect(request.body).toContain(transitStop.name);
     expect(request.body).toContain('Hervanta');
   });
+
+  test('fetches and normalizes a selected trip route', async () => {
+    const fetcher = jest.fn().mockResolvedValue(
+      response({
+        data: {
+          trip: {
+            geometry: [
+              [23.76, 61.49],
+              [23.78, 61.5],
+            ],
+            stops: [
+              { gtfsId: 'tampere:1', name: 'Keskustori', code: '0001', lat: 61.49, lon: 23.76 },
+            ],
+          },
+        },
+      }),
+    );
+    const client = new DigitransitClient(fetcher);
+
+    await expect(client.fetchTripRoute('tampere:trip-1', 'private-key')).resolves.toEqual({
+      tripId: 'tampere:trip-1',
+      points: [
+        { latitude: 61.49, longitude: 23.76 },
+        { latitude: 61.5, longitude: 23.78 },
+      ],
+      stops: [
+        {
+          id: 'tampere:1',
+          name: 'Keskustori',
+          code: '0001',
+          latitude: 61.49,
+          longitude: 23.76,
+        },
+      ],
+    });
+    expect((fetcher.mock.calls[0]?.[1] as RequestInit).body).toContain('geometry');
+    expect((fetcher.mock.calls[0]?.[1] as RequestInit).body).not.toContain('geometry { lat lon }');
+  });
+
+  test('surfaces GraphQL errors returned with HTTP 200', async () => {
+    const client = new DigitransitClient(
+      jest.fn().mockResolvedValue(response({ errors: [{ message: 'Invalid geometry query' }] })),
+    );
+    await expect(client.fetchTripRoute('tampere:trip-1', 'private-key')).rejects.toThrow(
+      'Digitransit query failed: Invalid geometry query',
+    );
+  });
 });
 
 function response(payload: unknown, status = 200): Response {

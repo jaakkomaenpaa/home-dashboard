@@ -16,4 +16,26 @@ describe('transit map', () => {
   it('uses Tampere as the empty-map center', () => {
     expect(buildTransitMapHtml([])).toContain('[61.4978,23.761]');
   });
+
+  it('renders a selected trip geometry and fits it on screen', () => {
+    const html = buildTransitMapHtml([transitStop], {
+      tripId: 'tampere:trip-1',
+      points: [
+        { latitude: 61.49, longitude: 23.76 },
+        { latitude: 61.5, longitude: 23.78 },
+      ],
+      stops: [
+        {
+          id: 'tampere:1',
+          name: 'Keskustori',
+          code: '0001',
+          latitude: 61.49,
+          longitude: 23.76,
+        },
+      ],
+    });
+    expect(html).toContain('L.polyline(routePoints');
+    expect(html).toContain('map.fitBounds(routePoints');
+    expect(html).toContain('Keskustori');
+  });
 });

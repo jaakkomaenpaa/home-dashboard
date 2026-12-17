@@ -74,6 +74,8 @@ The detail page additionally provides:
 - an interactive Leaflet map using keyless OpenStreetMap tiles, locally darkened to match the app,
   and markers for selected stops; map gestures temporarily take control from the surrounding page
   scroll view so panning and zooming remain reliable;
+- selecting a departure fetches that trip's Digitransit geometry and stop sequence, draws the route
+  on the map, and fits the viewport to it;
 - journey planning between two selected stops through the Digitransit Routing v2
   `planConnection` query;
 - up to three summarized journey alternatives with departure, arrival, duration, and route legs.

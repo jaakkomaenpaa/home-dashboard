@@ -2,19 +2,21 @@ import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { TransitStop } from '@/domain/transit/types';
+import { TransitRouteShape, TransitStop } from '@/domain/transit/types';
 import { buildTransitMapHtml } from '@/features/transit/buildTransitMapHtml';
 import { useTheme } from '@/theme/ThemeContext';
 
 export function TransitMap({
   stops,
+  route,
   onInteractionChange,
 }: {
   stops: TransitStop[];
+  route?: TransitRouteShape | null;
   onInteractionChange?: (isInteracting: boolean) => void;
 }) {
   const { theme } = useTheme();
-  const html = useMemo(() => buildTransitMapHtml(stops), [stops]);
+  const html = useMemo(() => buildTransitMapHtml(stops, route), [route, stops]);
   return (
     <View style={[styles.container, { backgroundColor: theme.panelMuted }]}>
       <WebView

@@ -75,3 +75,17 @@ export type JourneyItinerary = {
   walkDistanceMeters: number;
   legs: JourneyLeg[];
 };
+
+export type TransitRoutePoint = { latitude: number; longitude: number };
+
+export type TransitRouteStop = TransitRoutePoint & {
+  id: string;
+  name: string;
+  code: string | null;
+};
+
+export type TransitRouteShape = {
+  tripId: string;
+  points: TransitRoutePoint[];
+  stops: TransitRouteStop[];
+};

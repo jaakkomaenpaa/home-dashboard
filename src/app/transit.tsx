@@ -12,7 +12,12 @@ import {
 } from 'react-native';
 
 import { useDatabase } from '@/db/DatabaseContext';
-import { JourneyItinerary, TransitDeparture, TransitStop } from '@/domain/transit/types';
+import {
+  JourneyItinerary,
+  TransitDeparture,
+  TransitRouteShape,
+  TransitStop,
+} from '@/domain/transit/types';
 import { DepartureBoard } from '@/features/transit/DepartureBoard';
 import { TransitMap } from '@/features/transit/TransitMap';
 import { useTransit } from '@/features/transit/useTransit';
@@ -29,6 +34,8 @@ export default function TransitScreen() {
   const [routeFilter, setRouteFilter] = useState('');
   const [departureCount, setDepartureCount] = useState(10);
   const [selectedDeparture, setSelectedDeparture] = useState<TransitDeparture | null>(null);
+  const [selectedRoute, setSelectedRoute] = useState<TransitRouteShape | null>(null);
+  const [isRouteLoading, setIsRouteLoading] = useState(false);
   const [origin, setOrigin] = useState<TransitStop | null>(null);
   const [destination, setDestination] = useState<TransitStop | null>(null);
   const [journeys, setJourneys] = useState<JourneyItinerary[]>([]);
@@ -75,6 +82,26 @@ export default function TransitScreen() {
     void runAction(async () =>
       setJourneys(await transit.service.planJourney(effectiveOrigin, effectiveDestination)),
     );
+  };
+
+  const selectDeparture = async (departure: TransitDeparture) => {
+    setSelectedDeparture(departure);
+    setSelectedRoute(null);
+    if (departure.tripId === null) {
+      setActionError('Route geometry is unavailable for this departure.');
+      return;
+    }
+    setIsRouteLoading(true);
+    setActionError(null);
+    try {
+      setSelectedRoute(await transit.service.getTripRoute(departure.tripId));
+    } catch (reason: unknown) {
+      setActionError(
+        reason instanceof Error ? reason.message : 'Route geometry could not be loaded',
+      );
+    } finally {
+      setIsRouteLoading(false);
+    }
   };
 
   return (
@@ -166,7 +193,10 @@ export default function TransitScreen() {
                   <MaterialCommunityIcons color={theme.textSecondary} name="refresh" size={19} />
                 </Pressable>
               </View>
-              <DepartureBoard departures={departures} onSelect={setSelectedDeparture} />
+              <DepartureBoard
+                departures={departures}
+                onSelect={(departure) => void selectDeparture(departure)}
+              />
               {selectedDeparture !== null && (
                 <View style={[styles.departureDetail, { backgroundColor: theme.panelMuted }]}>
                   <Text style={{ color: theme.textPrimary, fontWeight: '700' }}>
@@ -182,8 +212,12 @@ export default function TransitScreen() {
 
             <View style={styles.rightColumn}>
               <Panel icon="map" style={styles.mapPanel} title="Map">
+                {isRouteLoading && (
+                  <Text style={{ color: theme.textSecondary }}>Loading selected route…</Text>
+                )}
                 <TransitMap
                   onInteractionChange={setIsMapInteracting}
+                  route={selectedRoute}
                   stops={transit.snapshot?.selectedStops ?? []}
                 />
               </Panel>
